@@ -94,13 +94,13 @@ local function play_cutscene(created_waypoints, player_index, register_history, 
         storage.watch_history = storage.watch_history or {}
         storage.watch_history[player_index] = storage.watch_history[player_index] or {}
         table.insert(storage.watch_history[player_index], created_waypoints[1].target)
+        if #storage.watch_history[player_index] > 999 then
+            table.remove(storage.watch_history[player_index], 1)
+        end
         local history_length = #storage.watch_history[player_index]
         storage.player_history_index = storage.player_history_index or {}
         storage.player_history_index[player_index] = history_length
         chatty_print(chatty_name .. "added [ " .. get_chatty_name(created_waypoints[1].target) .. " ] to watch history [ " .. history_length .. " of " .. history_length .. " ]")
-        if history_length > 999 then
-            table.remove(storage.watch_history[player_index], 1)
-        end
     end
 
     -- unlock any achievements if possible

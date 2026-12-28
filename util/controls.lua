@@ -400,7 +400,8 @@ local function focus_previous_target(event)
     local watch_history = watch_histories and watch_histories[player.index]
     if not watch_history then return end
     storage.player_history_index = storage.player_history_index or {}
-    local player_history_index = storage.player_history_index[player.index] or 1
+    -- Older saves may have recorded the cursor before the oldest entry was removed.
+    local player_history_index = math.min(storage.player_history_index[player.index] or 1, #watch_history)
     for i = player_history_index - 1, 1, -1 do
         local target = watch_history[i]
         if target and target.valid then
