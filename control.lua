@@ -657,9 +657,12 @@ script.on_event(defines.events.on_rocket_launch_ordered, function(event)
 
         update_player_data(player, created_waypoints)
         local player_data = storage.player_data[player_index]
+        local continuous_duration = storage.current_continuous_duration and storage.current_continuous_duration[player_index] or 0
         player.set_controller { type = defines.controllers.spectator }
         player.teleport(player.position, get_intended_cutscene_surface(created_waypoints), true)
         storage.player_data[player_index] = player_data
+        storage.current_continuous_duration = storage.current_continuous_duration or {}
+        storage.current_continuous_duration[player_index] = continuous_duration
 
         local transfer_alt_mode = player.game_view_settings.show_entity_info
         player.set_controller(

@@ -18,6 +18,7 @@ Date: ????
     - Silenced notification sounds for the remaining verbose chat messages
     - Fixed achievements unlocking without a successful trainsaver start
     - Fixed timed achievements unlocking one tick late
+    - Preserved continuous viewing streaks when switching to a rocket launch
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
     - Clarified English achievement, setting, command, and message text
