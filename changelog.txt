@@ -21,6 +21,7 @@ Date: ????
     - Prevented remote calls to toggle_trainsaver from unlocking Old School
     - Made /ts-end, the End hotkey, and remote calls to end_trainsaver cancel pending starts
     - Fixed timed achievements unlocking one tick late
+    - Prevented repeated requests to unlock Keeping Track achievements when revisiting trains
     - Preserved continuous viewing streaks when switching to a rocket launch
     - Restored the player's original zoom on exit, blending back to it during smooth returns to the character
   Locale:
