@@ -307,7 +307,7 @@ local function start_or_end_trainsaver(event)
             command.start_achievement = "trainsaver-toggled-hotkey"
         end
         start_trainsaver(command)
-    elseif end_trainsaver_controller_types[controller_type] then
+    elseif end_trainsaver_controller_types[controller_type] and event.input_name ~= "start-trainsaver" then
         local command = { player_index = event.player_index }
         end_trainsaver(command, true)
     end
