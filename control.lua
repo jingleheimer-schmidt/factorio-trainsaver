@@ -148,6 +148,13 @@ local function train_changed_state(event)
         end
         if ignored_destination then goto next_player end
         if not is_locomotive then goto spider_handling end
+        -- Keep the watched train's lead refresh while its direction is still being resolved.
+        if current_target_train and active_states[current_target_train.state] then
+            local pending = storage.create_cutscene_next_tick and storage.create_cutscene_next_tick[player_index]
+            if pending and pending[3] == "same train" and pending[1].valid and pending[1].id == current_target_train.id then
+                goto next_player
+            end
+        end
         if waypoint_target_passes_inactivity_checks(player, current_target) then
             create_cutscene_next_tick(player_index, new_target)
             goto next_player

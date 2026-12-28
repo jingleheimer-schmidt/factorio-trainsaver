@@ -26,6 +26,7 @@ Date: ????
     - Restored the player's original zoom on exit, blending back to it during smooth returns to the character
     - Fixed Previous replaying the current target after watch history exceeded 999 entries
     - Restored the driving minimum timer and lead locomotive tracking when the watched train departs for an ignored station
+    - Prevented another train from taking focus when it departs on the same tick as the watched train
     - Prevented the Start hotkey from ending an active session or interrupting a return when pressed again
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
