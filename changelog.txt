@@ -17,6 +17,7 @@ Date: ????
     - Fixed speed-based return timing for spidertrons and trains without a path endpoint
     - Silenced notification sounds for the remaining verbose chat messages
     - Fixed achievements unlocking without a successful trainsaver start
+    - Prevented remote calls to toggle_trainsaver from unlocking Old School
     - Fixed timed achievements unlocking one tick late
     - Preserved continuous viewing streaks when switching to a rocket launch
     - Restored the player's original zoom on exit, blending back to it during smooth returns to the character

@@ -54,7 +54,7 @@ interface_functions.end_trainsaver = function(player_index)
 end
 
 interface_functions.toggle_trainsaver = function(player_index)
-    local mock_event_data = { name = "trainsaver", player_index = player_index }
+    local mock_event_data = { player_index = player_index }
     toggle_trainsaver(mock_event_data)
 end
 
