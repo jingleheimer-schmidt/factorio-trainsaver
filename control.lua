@@ -481,7 +481,7 @@ local function check_achievements()
         if not (player and player.connected) then goto next_player end
         -- update continuous duration timer global data
         storage.current_continuous_duration = storage.current_continuous_duration or {}
-        storage.current_continuous_duration[player_index] = storage.current_continuous_duration[player_index] or 0
+        storage.current_continuous_duration[player_index] = (storage.current_continuous_duration[player_index] or 0) + 1
         local continuous_duration = storage.current_continuous_duration[player_index]
         if continuous_duration == (60 * 60 * 10) then
             player.unlock_achievement("trainsaver-continuous-10-minutes")
@@ -492,10 +492,9 @@ local function check_achievements()
         if continuous_duration == (60 * 60 * 60) then
             player.unlock_achievement("trainsaver-continuous-60-minutes")
         end
-        storage.current_continuous_duration[player_index] = continuous_duration + 1
         -- update total duration timer global data
         storage.total_duration = storage.total_duration or {}
-        storage.total_duration[player_index] = storage.total_duration[player_index] or 0
+        storage.total_duration[player_index] = (storage.total_duration[player_index] or 0) + 1
         local total_duration = storage.total_duration[player_index]
         if total_duration == (60 * 60 * 60 * 1) then
             player.unlock_achievement("trainsaver-1-hours-total")
@@ -506,7 +505,6 @@ local function check_achievements()
         if total_duration == (60 * 60 * 60 * 5) then
             player.unlock_achievement("trainsaver-5-hours-total")
         end
-        storage.total_duration[player_index] = total_duration + 1
         ::next_player::
     end
 end
