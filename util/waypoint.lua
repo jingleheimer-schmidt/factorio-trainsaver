@@ -52,6 +52,20 @@ local function calculate_transition_time(player, start_position, start_surface_i
     return transition_time * 60 -- convert seconds to ticks
 end
 
+-- The first waypoints are built before update_player_data saves the original view.
+---@param player LuaPlayer
+---@param target LuaEntity
+---@param fallback number
+---@return number
+local function character_return_zoom(player, target, fallback)
+    local origin = (storage.player_data and storage.player_data[player.index]) or player
+    if origin.controller_type == defines.controllers.character and target.valid and origin.character == target then
+        local zoom = origin.zoom
+        if type(zoom) == "number" and zoom > 0 then return zoom end
+    end
+    return fallback
+end
+
 -- create a waypoint for given waypoint_target using player mod settings
 ---@param waypoint_target LuaEntity|LuaCommandable
 ---@param player_index uint
@@ -122,7 +136,7 @@ local function create_waypoint(waypoint_target, player_index)
             target = waypoint_2_end_entity,
             transition_time = transition_time_2,
             time_to_wait = 60,
-            zoom = zoom,
+            zoom = character_return_zoom(player, waypoint_2_end_entity, zoom),
             surface = waypoint_2_end_entity.surface.name,
         }
         table.insert(created_waypoints, waypoint_2)
@@ -134,6 +148,7 @@ end
 
 return {
     create_waypoint = create_waypoint,
+    character_return_zoom = character_return_zoom,
     get_intended_cutscene_surface = get_intended_cutscene_surface,
     calculate_transition_time = calculate_transition_time,
 }

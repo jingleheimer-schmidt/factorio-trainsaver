@@ -657,6 +657,7 @@ script.on_event(defines.events.on_rocket_launch_ordered, function(event)
 
         update_player_data(player, created_waypoints)
         local player_data = storage.player_data[player_index]
+        local player_zoom = player.zoom
         local continuous_duration = storage.current_continuous_duration and storage.current_continuous_duration[player_index] or 0
         player.set_controller { type = defines.controllers.spectator }
         player.teleport(player.position, get_intended_cutscene_surface(created_waypoints), true)
@@ -669,6 +670,7 @@ script.on_event(defines.events.on_rocket_launch_ordered, function(event)
             {
                 type = defines.controllers.cutscene,
                 waypoints = created_waypoints,
+                start_zoom = player_zoom,
                 --[[
                 start_position = player.position,
                 final_transition_time = player.mod_settings["ts-transition-time"].value * 60

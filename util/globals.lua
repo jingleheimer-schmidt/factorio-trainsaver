@@ -82,6 +82,9 @@ local function reset_player_data(player, player_data)
             position = player_data.position,
             surface = player_data.surface,
         }
+    end
+    if player.controller_type == player_data.controller_type
+        and (player_data.zoom or 0) > 0 then
         player.zoom = player_data.zoom
     end
     if player_data.hub and player_data.hub.valid then

@@ -19,6 +19,7 @@ Date: ????
     - Fixed achievements unlocking without a successful trainsaver start
     - Fixed timed achievements unlocking one tick late
     - Preserved continuous viewing streaks when switching to a rocket launch
+    - Restored the player's original zoom on exit, blending back to it during smooth returns to the character
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
     - Clarified English achievement, setting, command, and message text

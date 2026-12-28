@@ -17,6 +17,7 @@ local target_is_locomotive = target_util.target_is_locomotive
 
 local waypoint_util = require("util.waypoint")
 local create_waypoint = waypoint_util.create_waypoint
+local character_return_zoom = waypoint_util.character_return_zoom
 local calculate_transition_time = waypoint_util.calculate_transition_time
 
 local gui_util = require("util.gui")
@@ -81,7 +82,7 @@ local function end_trainsaver(command, ending_transition)
             target = waypoint_target,
             transition_time = transition_time,
             time_to_wait = wait_time,
-            zoom = zoom
+            zoom = character_return_zoom(player, waypoint_target, zoom)
         },
     }
     local character_name = player.character and player.character.name or "cutscene character"
