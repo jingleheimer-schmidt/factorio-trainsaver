@@ -11,7 +11,7 @@ local controls_util = require("util.controls")
 local focus_next_target = controls_util.focus_next_target
 local focus_previous_target = controls_util.focus_previous_target
 local start_trainsaver = controls_util.start_trainsaver
-local end_trainsaver = controls_util.end_trainsaver
+local end_trainsaver = controls_util.end_trainsaver_on_command
 local toggle_trainsaver = controls_util.start_or_end_trainsaver
 local reset_player_history = controls_util.reset_player_history
 

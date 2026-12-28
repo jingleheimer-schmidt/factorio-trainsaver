@@ -28,7 +28,7 @@ local update_globals_new_cutscene = globals_util.update_globals_new_cutscene
 local reset_player_data = globals_util.reset_player_data
 
 -- end the screensaver
----@param command EventData.on_console_command | CustomCommandData
+---@param command EventData.CustomInputEvent | EventData.on_console_command | CustomCommandData
 ---@param ending_transition boolean?
 local function end_trainsaver(command, ending_transition)
     local player_index = command.player_index
@@ -313,14 +313,19 @@ local function start_or_end_trainsaver(event)
     end
 end
 
----end trainsaver when the /end-trainsaver command is used
----@param event CustomCommandData
+-- Only explicit End requests should cancel a pending start. Failed starts also call end_trainsaver.
+---@param event EventData.CustomInputEvent | CustomCommandData
 local function end_trainsaver_on_command(event)
-    local player = game.get_player(event.player_index)
+    local player_index = event.player_index
+    if not player_index then return end
+    local player = game.get_player(player_index)
     if not player then return end
-    if not trainsaver_is_active(player) then return end
-    local command = { player_index = event.player_index }
-    end_trainsaver(command, true)
+    if not trainsaver_is_active(player) then
+        local pending = storage.create_cutscene_next_tick
+        if pending then pending[player_index] = nil end
+        return
+    end
+    end_trainsaver(event, event.input_name == "end-trainsaver")
 end
 
 ---focus trainsaver on a new target
