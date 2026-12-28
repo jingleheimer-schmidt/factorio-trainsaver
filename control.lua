@@ -103,7 +103,7 @@ local function cutscene_waypoint_reached(event)
     if storage.chatty then
         local player = game.get_player(event.player_index) --[[@as LuaPlayer]]
         local chatty_name = get_chatty_name(player)
-        game.print(chatty_name .. "arrived at waypoint [index " .. event.waypoint_index .. "]")
+        game.print(chatty_name .. "arrived at waypoint [index " .. event.waypoint_index .. "]", { sound = defines.print_sound.never })
     end
 end
 

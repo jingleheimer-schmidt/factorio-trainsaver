@@ -15,6 +15,7 @@ Date: ????
     - Cleared followed-train data when switching to a non-train target
     - Made spidertron startup fallback respect the scope creep setting
     - Fixed speed-based return timing for spidertrons and trains without a path endpoint
+    - Silenced notification sounds for the remaining verbose chat messages
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
     - Clarified English achievement, setting, command, and message text

@@ -252,7 +252,7 @@ local function update_wait_at_station(event)
             -- local target_name = chatty_target_train_name(train)
             local target_name = get_chatty_name(storage.followed_loco[player_index].loco)
             local chatty_name = get_chatty_name(player)
-            game.print(chatty_name .. "current target [" .. target_name .. "] changed to state [" .. verbose_states[train.state] .. "]. wait_station_until_tick set to [" .. storage.wait_station_until_tick[player_index] .. "]")
+            game.print(chatty_name .. "current target [" .. target_name .. "] changed to state [" .. verbose_states[train.state] .. "]. wait_station_until_tick set to [" .. storage.wait_station_until_tick[player_index] .. "]", { sound = defines.print_sound.never })
         end
         ::next_player::
     end
@@ -295,7 +295,7 @@ local function update_wait_at_signal(train_changed_state_event)
             if storage.chatty then
                 local chatty_name = get_chatty_name(player)
                 local target_name = get_chatty_name(train)
-                game.print(chatty_name .. "current target [" .. target_name .. "] changed to state [" .. verbose_states[train.state] .. "]. wait_signal_until_tick set to [nil]")
+                game.print(chatty_name .. "current target [" .. target_name .. "] changed to state [" .. verbose_states[train.state] .. "]. wait_signal_until_tick set to [nil]", { sound = defines.print_sound.never })
             end
             ::next_player::
         end

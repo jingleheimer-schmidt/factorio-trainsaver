@@ -2,10 +2,10 @@
 local function toggle_chatty()
     if not storage.chatty then
         storage.chatty = true
-        game.print({ "", { "ts-general.mod-id" }, { "ts-general.verbose-enabled" } })
+        game.print({ "", { "ts-general.mod-id" }, { "ts-general.verbose-enabled" } }, { sound = defines.print_sound.never })
     else
         storage.chatty = false
-        game.print({ "", { "ts-general.mod-id" }, { "ts-general.verbose-disabled" } })
+        game.print({ "", { "ts-general.mod-id" }, { "ts-general.verbose-disabled" } }, { sound = defines.print_sound.never })
     end
 end
 
