@@ -16,6 +16,7 @@ Date: ????
     - Made spidertron startup fallback respect the scope creep setting
     - Fixed speed-based return timing for spidertrons and trains without a path endpoint
     - Silenced notification sounds for the remaining verbose chat messages
+    - Fixed achievements unlocking without a successful trainsaver start
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
     - Clarified English achievement, setting, command, and message text

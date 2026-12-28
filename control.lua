@@ -378,7 +378,10 @@ local function cutscene_next_tick_function()
         local same_train = data[3]
         local attempts = data[4]
         local player = game.get_player(player_index)
-        if not player then goto next_player end
+        if not player then
+            storage.create_cutscene_next_tick[player_index] = nil
+            goto next_player
+        end
         local chatty_name = get_chatty_name(player)
 
         -- don't create the cutscene if they've requested to end and we're going back to their character
@@ -398,9 +401,8 @@ local function cutscene_next_tick_function()
         -- make sure things are still valid. restart trainsaver if target was invalid
         if not target_train.valid then
             storage.create_cutscene_next_tick[player_index] = nil
-            local command = { name = "trainsaver", player_index = player_index }
+            local command = { name = "trainsaver", player_index = player_index, start_achievement = data.start_achievement }
             chatty_print(chatty_name .. "new target is invalid, restarting trainsaver")
-            storage.create_cutscene_next_tick[player_index] = nil
             start_trainsaver(command, nil, true)
             goto next_player
         end
@@ -446,7 +448,7 @@ local function cutscene_next_tick_function()
                 record_history = false
             end
 
-            play_cutscene(created_waypoints, player_index, record_history)
+            play_cutscene(created_waypoints, player_index, record_history, data.start_achievement)
             storage.create_cutscene_next_tick[player_index] = nil
         else
             attempts = attempts and attempts + 1 or 0
@@ -459,7 +461,7 @@ local function cutscene_next_tick_function()
                     -- created_waypoints[1].zoom = nil -- temporary until zoom issue is fixed
                     record_history = false
                 end
-                play_cutscene(created_waypoints, player_index, record_history)
+                play_cutscene(created_waypoints, player_index, record_history, data.start_achievement)
                 storage.create_cutscene_next_tick[player_index] = nil
             else
                 chatty_print(chatty_name .. "new target request delayed by state [" .. verbose_states[state] .. "] and speed [" .. speed .. "]")
@@ -540,8 +542,7 @@ local function on_nth_tick()
         if ((player.render_mode ~= defines.render_mode.game) and (auto_start_while_viewing_map == false)) then goto next_player end
         if (opened_gui_type and (opened_gui_type ~= defines.gui_type.none) and (auto_start_while_gui_is_open == false)) then goto next_player end
         if player.afk_time < (auto_start * 60 * 60) then goto next_player end
-        player.unlock_achievement("trainsaver-afk-auto-start")
-        local command = { name = "trainsaver", player_index = player.index }
+        local command = { name = "trainsaver", player_index = player.index, start_achievement = "trainsaver-afk-auto-start" }
         start_trainsaver(command)
         ::next_player::
     end

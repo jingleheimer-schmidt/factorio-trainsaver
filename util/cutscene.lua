@@ -19,19 +19,25 @@ local toggle_gui = gui_util.toggle_gui
 local waypoint = require("util.waypoint")
 local get_intended_cutscene_surface = waypoint.get_intended_cutscene_surface
 
+local trainsaver_is_active = require("util.status").trainsaver_is_active
+
+---@alias TrainsaverStartAchievement "trainsaver-toggled-command" | "trainsaver-toggled-hotkey" | "trainsaver-afk-auto-start"
+
 -- add data to global so a cutscene is created for a given player the following tick
 ---@param player_index uint
 ---@param train LuaTrain
 ---@param same_train "same train"?
-local function create_cutscene_next_tick(player_index, train, same_train)
+---@param start_achievement TrainsaverStartAchievement?
+local function create_cutscene_next_tick(player_index, train, same_train, start_achievement)
     ---@class CreateCutsceneNextTickData
     ---@field [1] LuaTrain
     ---@field [2] uint -- player index
     ---@field [3] "same train"?
     ---@field [4] number -- attempts
+    ---@field start_achievement TrainsaverStartAchievement?
     ---@type table<uint, CreateCutsceneNextTickData>
     storage.create_cutscene_next_tick = storage.create_cutscene_next_tick or {}
-    storage.create_cutscene_next_tick[player_index] = { train, player_index, same_train }
+    storage.create_cutscene_next_tick[player_index] = { train, player_index, same_train, start_achievement = start_achievement }
 end
 
 ---@param waypoints CutsceneWaypoint[]
@@ -62,7 +68,8 @@ end
 ---@param created_waypoints CutsceneWaypoint[]
 ---@param player_index uint
 ---@param register_history boolean
-local function play_cutscene(created_waypoints, player_index, register_history)
+---@param start_achievement TrainsaverStartAchievement?
+local function play_cutscene(created_waypoints, player_index, register_history, start_achievement)
     local player = game.get_player(player_index)
     if not player then return end
     local chatty_name = get_chatty_name(player)
@@ -73,9 +80,15 @@ local function play_cutscene(created_waypoints, player_index, register_history)
         end
     end
 
+    -- A queued train can become a target switch if another view started first.
+    local was_active = trainsaver_is_active(player)
     set_cutscene_controller(created_waypoints, player)
     toggle_gui(player, false)
     update_globals_new_cutscene(player, created_waypoints)
+
+    if start_achievement and not was_active and trainsaver_is_active(player) then
+        player.unlock_achievement(start_achievement)
+    end
 
     if register_history then
         storage.watch_history = storage.watch_history or {}

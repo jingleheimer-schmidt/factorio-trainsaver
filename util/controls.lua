@@ -135,7 +135,7 @@ local function end_trainsaver(command, ending_transition)
 end
 
 -- start the screensaver :D
----@param command EventData.on_console_command | CustomCommandData
+---@param command { name: string, player_index: uint?, start_achievement?: TrainsaverStartAchievement }
 ---@param train_to_ignore LuaTrain?
 ---@param entity_gone_restart boolean?
 local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
@@ -205,7 +205,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
             if waypoints[1].zoom then
                 waypoints[1].zoom = waypoints[1].zoom * 1.75
             end
-            play_cutscene(waypoints, player.index, true)
+            play_cutscene(waypoints, player.index, true, command.start_achievement)
         else
             chatty_print(chatty_name .. "no spidertron found, exiting trainsaver")
             end_trainsaver(command)
@@ -227,7 +227,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
         local active_trains_sorted_by_remaining_path_length = util.table.deepcopy(active_trains)
         table.sort(active_trains_sorted_by_remaining_path_length,
             function(a, b) return (a.path.total_distance - a.path.travelled_distance) > (b.path.total_distance - b.path.travelled_distance) end)
-        create_cutscene_next_tick(player_index, active_trains_sorted_by_remaining_path_length[1])
+        create_cutscene_next_tick(player_index, active_trains_sorted_by_remaining_path_length[1], nil, command.start_achievement)
         chatty_print(chatty_name .. "requested cutscene for " .. player.name .. ", following train with longest remaining path")
         return
     end
@@ -252,7 +252,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
             if waypoints[1].zoom then
                 waypoints[1].zoom = waypoints[1].zoom * 1.75
             end
-            play_cutscene(waypoints, player.index, true)
+            play_cutscene(waypoints, player.index, true, command.start_achievement)
             return
         end
     end
@@ -271,7 +271,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
     if trains_at_stations[1] then
         local random_train_index = math.random(table_size(trains_at_stations))
         local waypoint_target = trains_at_stations[random_train_index]
-        create_cutscene_next_tick(player_index, waypoint_target)
+        create_cutscene_next_tick(player_index, waypoint_target, nil, command.start_achievement)
         chatty_print(chatty_name .. "chose a random train waiting at a station")
         return
     end
@@ -280,7 +280,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
     chatty_print(chatty_name .. "no trains on_the_path or waiting at stations")
     local random_train_index = math.random(table_size(eligible_trains_with_movers))
     local waypoint_target = eligible_trains_with_movers[random_train_index]
-    create_cutscene_next_tick(player_index, waypoint_target)
+    create_cutscene_next_tick(player_index, waypoint_target, nil, command.start_achievement)
     chatty_print(chatty_name .. "chose a random train")
 end
 
@@ -299,13 +299,12 @@ local function start_or_end_trainsaver(event)
     }
     local controller_type = player.controller_type
     if start_trainsaver_controller_types[controller_type] then
-        if event.name == "trainsaver" then
-            player.unlock_achievement("trainsaver-toggled-command")
-        end
-        if event.input_name == "toggle-trainsaver" or event.input_name == "start-trainsaver" then
-            player.unlock_achievement("trainsaver-toggled-hotkey")
-        end
         local command = { name = "trainsaver", player_index = event.player_index }
+        if event.name == "trainsaver" then
+            command.start_achievement = "trainsaver-toggled-command"
+        elseif event.input_name == "toggle-trainsaver" or event.input_name == "start-trainsaver" then
+            command.start_achievement = "trainsaver-toggled-hotkey"
+        end
         start_trainsaver(command)
     elseif end_trainsaver_controller_types[controller_type] then
         local command = { player_index = event.player_index }
