@@ -12,6 +12,7 @@ Date: ????
     - Deferred player restoration until cutscenes finish or are cancelled, preventing premature restoration and cross-surface errors
     - Fixed continuous and total viewing-time achievement counters
     - Fixed exiting when the saved player character is damaged and guarded against missing followed-train data
+    - Removed a duplicate request to unlock Snap Back To Reality when the watched train damaged the player
     - Cleared followed-train data when switching to a non-train target
     - Made spidertron startup fallback respect the scope creep setting
     - Fixed speed-based return timing for spidertrons and trains without a path endpoint
