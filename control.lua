@@ -123,11 +123,12 @@ local function train_changed_state(event)
     local new_target_name = get_chatty_name(new_target)
     local ignored_station_names = storage.ignored_station_names or {}
     local destination_station_name = new_target.path_end_stop and new_target.path_end_stop.backer_name
-    if destination_station_name and ignored_station_names[destination_station_name] then
-        chatty_print("[" .. game.tick .. "] potential target [" .. new_target_name .. "] headed to station [" .. destination_station_name .. "] ([color=red]ignored[/color])")
-        return
+    local ignored_destination = destination_station_name and ignored_station_names[destination_station_name]
+    if ignored_destination then
+        chatty_print("[" .. game.tick .. "] potential target [" .. new_target_name .. "] headed to station [" .. destination_station_name .. "] ([color=red]ignored[/color] as a new target)")
+    else
+        chatty_print("[" .. game.tick .. "] potential target [" .. new_target_name .. "] changed state from [" .. verbose_states[old_state] .. "] to [" .. verbose_states[new_state] .. "]")
     end
-    chatty_print("[" .. game.tick .. "] potential target [" .. new_target_name .. "] changed state from [" .. verbose_states[old_state] .. "] to [" .. verbose_states[new_state] .. "]")
     for _, player in pairs(game.connected_players) do
         if not trainsaver_is_active(player) then goto next_player end
         -- if not (player.surface_index == new_target.carriages[1].surface_index) then
@@ -136,18 +137,17 @@ local function train_changed_state(event)
         -- end
         local current_target = current_trainsaver_target(player)
         if not (current_target and target_is_entity(current_target)) then goto next_player end
-        local chatty_name = get_chatty_name(player)
-        local current_target_name = get_chatty_name(current_target)
         local player_index = player.index
-        local current_target_train, current_target_state = current_target.train, current_target.train and current_target.train.state
-        if not target_is_locomotive(current_target) then goto spider_handling end
-        if active_states[current_target_state] then -- not certain this check is necessary
-            if current_target_train and (current_target_train.id == new_target.id) then
-                chatty_print(chatty_name .. "accepted. current target [" .. current_target_name .. "] is the train that changed state. targeting lead locomotive")
-                create_cutscene_next_tick(player_index, new_target, "same train")
-                goto next_player
-            end
+        local is_locomotive = target_is_locomotive(current_target)
+        local current_target_train = is_locomotive and current_target.train
+        -- Even on an ignored route, refresh the lead locomotive and driving minimum for existing viewers.
+        if current_target_train and current_target_train.id == new_target.id then
+            chatty_print(get_chatty_name(player) .. "accepted. current target [" .. get_chatty_name(current_target) .. "] is the train that changed state. targeting lead locomotive")
+            create_cutscene_next_tick(player_index, new_target, "same train")
+            goto next_player
         end
+        if ignored_destination then goto next_player end
+        if not is_locomotive then goto spider_handling end
         if waypoint_target_passes_inactivity_checks(player, current_target) then
             create_cutscene_next_tick(player_index, new_target)
             goto next_player
@@ -160,7 +160,7 @@ local function train_changed_state(event)
         end
         ::rocket_handling::
         if not target_is_rocket_silo(current_target) then goto next_player end
-        -- chatty_print(chatty_name .. "denied. current target [" .. current_target_name .. "] is launching a rocket")
+        -- chatty_print(get_chatty_name(player) .. "denied. current target [" .. get_chatty_name(current_target) .. "] is launching a rocket")
         ::next_player::
     end
 end

@@ -25,6 +25,7 @@ Date: ????
     - Preserved continuous viewing streaks when switching to a rocket launch
     - Restored the player's original zoom on exit, blending back to it during smooth returns to the character
     - Fixed Previous replaying the current target after watch history exceeded 999 entries
+    - Restored the driving minimum timer and lead locomotive tracking when the watched train departs for an ignored station
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
     - Clarified English achievement, setting, command, and message text
