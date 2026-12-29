@@ -188,98 +188,98 @@ local achievements = {
     {
         name = "trainsaver-toggled-command",
         order = "t[trainsaver]-a[1]-[toggled-command]",
-        icon = "__base__/graphics/achievement/trans-factorio-express.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-toggled-command.png",
     },
     {
         name = "trainsaver-toggled-hotkey",
         order = "t[trainsaver]-a[2]-[toggled-hotkey]",
-        icon = "__base__/graphics/achievement/trans-factorio-express.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-toggled-hotkey.png",
     },
     {
         name = "trainsaver-afk-auto-start",
         order = "t[trainsaver]-a[3]-[afk-auto-start]",
-        icon = "__base__/graphics/achievement/trans-factorio-express.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-afk-auto-start.png",
     },
     -- section b: time flies --
     {
         name = "trainsaver-continuous-10-minutes",
         order = "t[trainsaver]-ba[1]-[continuous-10-minutes]",
-        icon = "__base__/graphics/achievement/getting-on-track.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-continuous-10-minutes.png",
     },
     {
         name = "trainsaver-continuous-30-minutes",
         order = "t[trainsaver]-ba[2]-[continuous-30-minutes]",
-        icon = "__base__/graphics/achievement/getting-on-track.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-continuous-30-minutes.png",
     },
     {
         name = "trainsaver-continuous-60-minutes",
         order = "t[trainsaver]-ba[3]-[continuous-60-minutes]",
-        icon = "__base__/graphics/achievement/getting-on-track-like-a-pro.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-continuous-60-minutes.png",
     },
     {
         name = "trainsaver-1-hours-total",
         order = "t[trainsaver]-bb[1]-[1-hours-total]",
-        icon = "__base__/graphics/achievement/getting-on-track.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-1-hours-total.png",
     },
     {
         name = "trainsaver-2-hours-total",
         order = "t[trainsaver]-bb[2]-[2-hours-total]",
-        icon = "__base__/graphics/achievement/getting-on-track.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-2-hours-total.png",
     },
     {
         name = "trainsaver-5-hours-total",
         order = "t[trainsaver]-bb[3]-[5-hours-total]",
-        icon = "__base__/graphics/achievement/getting-on-track-like-a-pro.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-5-hours-total.png",
     },
     -- section c: statistics --
     {
         name = "trainsaver-view-25-trains",
         order = "t[trainsaver]-c[1]-[view-25-trains]",
-        icon = "__base__/graphics/achievement/getting-on-track.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-view-25-trains.png",
     },
     {
         name = "trainsaver-view-50-trains",
         order = "t[trainsaver]-c[2]-[view-50-trains]",
-        icon = "__base__/graphics/achievement/getting-on-track.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-view-50-trains.png",
     },
     {
         name = "trainsaver-view-100-trains",
         order = "t[trainsaver]-c[3]-[view-100-trains]",
-        icon = "__base__/graphics/achievement/getting-on-track-like-a-pro.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-view-100-trains.png",
     },
     -- section d: eye spy --
     {
         name = "trainsaver-find-a-friend",
         order = "t[trainsaver]-d[1]-[find-a-friend]",
-        icon = "__trainsaver__/graphics/achievement/find-a-friend.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-find-a-friend.png",
     },
     {
         name = "trainsaver-long-haul",
         order = "t[trainsaver]-d[2]-[long-haul]",
-        icon = "__base__/graphics/achievement/trans-factorio-express.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-long-haul.png",
     },
     {
         name = "trainsaver-spidertron-viewed",
         order = "t[trainsaver]-d[3]-[spidertron-viewed]",
-        icon = "__base__/graphics/achievement/arachnophilia.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-spidertron-viewed.png",
     },
     {
         name = "trainsaver-a-spectacular-view",
         order = "t[trainsaver]-d[4]-[a-spectacular-view]",
-        icon = "__base__/graphics/achievement/smoke-me-a-kipper-i-will-be-back-for-breakfast.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-a-spectacular-view.png",
         hidden = true,
     },
     -- section e: contingency plan --
     {
         name = "trainsaver-character-damaged",
         order = "t[trainsaver]-e[1]-[character-damaged]",
-        icon = "__base__/graphics/achievement/watch-your-step.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-character-damaged.png",
         hidden = true,
     },
     {
         name = "trainsaver-damaged-by-followed-train",
         order = "t[trainsaver]-e[2]-[damaged-by-followed-train]",
-        icon = "__base__/graphics/achievement/watch-your-step.png",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-damaged-by-followed-train.png",
         hidden = true,
     }
 }

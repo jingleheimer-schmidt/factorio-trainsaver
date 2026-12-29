@@ -8,6 +8,7 @@ Date: ????
   Changes:
     - Signal, station, and driving minimum settings now accept fractional values
     - Reorganized achievements and removed legacy Self Reflection achievementcode
+    - Added custom achievement graphics
   Bugfixes:
     - Deferred player restoration until cutscenes finish or are cancelled, preventing premature restoration and cross-surface errors
     - Fixed continuous and total viewing-time achievement counters
