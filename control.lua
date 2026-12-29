@@ -23,7 +23,7 @@ local print_notable_event = message.print_notable_event
 local target_util = require("util.target")
 local current_trainsaver_target = target_util.current_trainsaver_target
 local target_is_entity = target_util.target_is_entity
-local target_is_locomotive = target_util.target_is_locomotive
+local get_target_train = target_util.target_train
 local target_is_spider = target_util.target_is_spider
 local target_is_rocket_silo = target_util.target_is_rocket_silo
 local target_is_unit_group = target_util.target_is_unit_group
@@ -138,18 +138,17 @@ local function train_changed_state(event)
         local current_target = current_trainsaver_target(player)
         if not (current_target and target_is_entity(current_target)) then goto next_player end
         local player_index = player.index
-        local is_locomotive = target_is_locomotive(current_target)
-        local current_target_train = is_locomotive and current_target.train
-        -- Even on an ignored route, refresh the lead locomotive and driving minimum for existing viewers.
+        local current_target_train = get_target_train(current_target)
+        -- Ignored destinations only exclude new targets.
         if current_target_train and current_target_train.id == new_target.id then
-            chatty_print(get_chatty_name(player) .. "accepted. current target [" .. get_chatty_name(current_target) .. "] is the train that changed state. targeting lead locomotive")
+            chatty_print(get_chatty_name(player) .. "accepted. current target [" .. get_chatty_name(current_target) .. "] is the train that changed state. targeting leading stock")
             create_cutscene_next_tick(player_index, new_target, "same train")
             goto next_player
         end
         if ignored_destination then goto next_player end
-        if not is_locomotive then goto spider_handling end
-        -- Keep the watched train's lead refresh while its direction is still being resolved.
-        if current_target_train and active_states[current_target_train.state] then
+        if not current_target_train then goto spider_handling end
+        -- The watched train takes priority over other departures while its direction is unknown.
+        if active_states[current_target_train.state] then
             local pending = storage.create_cutscene_next_tick and storage.create_cutscene_next_tick[player_index]
             if pending and pending[3] == "same train" and pending[1].valid and pending[1].id == current_target_train.id then
                 goto next_player
@@ -227,7 +226,7 @@ local function spidertron_changed_state(event)
         --     chatty_print(chatty_name .. "denied. cannot change from [" .. spider.surface.name .. "] to [" .. player.surface.name .. "]")
         --     goto next_player
         -- end
-        if target_is_locomotive(current_target) then
+        if get_target_train(current_target) then
             if waypoint_target_passes_inactivity_checks(player, current_target) then
                 local waypoints = create_waypoint(spider, player.index)
                 if waypoints[1].zoom then
@@ -311,6 +310,28 @@ local function on_train_changed_state(event)
     update_wait_at_station(event)
 end
 
+-- The camera target determines the watched train, even between departures.
+---@param event EventData.on_train_created
+local function on_train_created(event)
+    if not storage.current_target or not event.train.valid then return end
+    for player_index, stock in pairs(storage.current_target) do
+        local train = get_target_train(stock)
+        -- The watched side of a split may retain its original ID.
+        if not train or (train.id ~= event.train.id
+            and train.id ~= event.old_train_id_1 and train.id ~= event.old_train_id_2) then
+            goto next_player
+        end
+        local player = game.get_player(player_index)
+        if not (player and trainsaver_is_active(player)) then goto next_player end
+        globals_util.update_followed_loco(player_index, stock, train)
+        local pending = storage.create_cutscene_next_tick and storage.create_cutscene_next_tick[player_index]
+        if pending and pending[3] == "same train" and (not pending[1].valid or pending[1].id ~= train.id) then
+            storage.create_cutscene_next_tick[player_index] = nil
+        end
+        ::next_player::
+    end
+end
+
 ---end trainsaver if the cutscene character takes any damage
 ---@param event EventData.on_entity_damaged
 local function character_damaged(event)
@@ -320,11 +341,11 @@ local function character_damaged(event)
         local player_data = storage.player_data[player.index]
         local character = player_data and player_data.character
         if (trainsaver_is_active(player) and (damaged_entity == character)) then
-            local followed_loco = storage.followed_loco and storage.followed_loco[player.index]
-            if event.cause and event.cause.train and event.cause.train.id and followed_loco and followed_loco.train_id and (event.cause.train.id == followed_loco.train_id) then
+            local watched = get_target_train(current_trainsaver_target(player))
+            if watched and get_target_train(event.cause, watched) then
                 print_notable_event { "ts-notable-events.hit-by-followed-train", player.name }
                 player.unlock_achievement("trainsaver-damaged-by-followed-train")
-            elseif event.cause and event.cause.name then
+            elseif event.cause and event.cause.valid and event.cause.name then
                 print_notable_event { "ts-notable-events.hurt-by-cause", player.name, event.cause.localised_name or event.cause.name }
             else
                 print_notable_event { "ts-notable-events.hurt-while-watching", player.name }
@@ -345,11 +366,13 @@ local function locomotive_gone(event)
         local player_index = player.index
         if not (storage.followed_loco and storage.followed_loco[player_index]) then goto next_player end
         if not (storage.followed_loco[player_index].unit_number == locomotive.unit_number) then goto next_player end
+        local removed = get_target_train(locomotive)
+        if not removed or not get_target_train(current_trainsaver_target(player), removed) then goto next_player end
         local command = {
             name = "trainsaver",
             player_index = player_index,
         }
-        start_trainsaver(command, event.entity.train, true)
+        start_trainsaver(command, removed, true)
         ::next_player::
     end
 end
@@ -374,7 +397,7 @@ local function entity_destroyed(event)
     end
 end
 
--- create a new cutscene for any players that need one. cutscenes need to be delayed one tick because trains that change state don't have a speed yet so we need to wait one tick for them to start moving so we can determine which locomotive is the "leader".
+-- A departure event can fire before the train's speed reveals which end leads.
 local function cutscene_next_tick_function()
     -- check if any players need a new cutscene
     if not storage.create_cutscene_next_tick then return end
@@ -413,9 +436,9 @@ local function cutscene_next_tick_function()
             goto next_player
         end
 
-        -- if the target train has both front and back movers, then figure out which is leading the train based on if speed is + or -
-        local front_movers = target_train.locomotives.front_movers
-        local back_movers = target_train.locomotives.back_movers
+        local locomotives = target_train.locomotives
+        local front_movers = locomotives.front_movers
+        local back_movers = locomotives.back_movers
         local state = target_train.state
         local speed = target_train.speed
         local movers = nil
@@ -432,7 +455,8 @@ local function cutscene_next_tick_function()
             mover = front_movers[1] or back_movers[1]
         end
 
-        if mover then
+        local stock = mover and target_util.train_camera_target(target_train, mover)
+        if stock then
             -- -- Abort if the potential waypoint is on a different surface than the player
             -- if player.surface_index ~= mover.surface_index then
             --     chatty_print(chatty_name .. "new target request denied by surface mismatch, player is on " .. player.surface.name .. ", target is on " .. mover.surface.name)
@@ -440,17 +464,13 @@ local function cutscene_next_tick_function()
             --     goto next_player
             -- end
 
-            local created_waypoints = create_waypoint(mover, player_index)
+            local created_waypoints = create_waypoint(stock, player_index)
 
             local record_history = true
 
-            -- If the train is bi-directional and we're just switching from one end to the other,
-            -- set transition time to 15 ticks per carriage so it's nice and smooth
-            -- also remove zoom so it stays the same (not anymore since in 2.0 nil zooms the camera way in)
-            -- also don't add it to watch history
+            -- Changing ends continues the same visit. Keep the waypoint zoom explicit to avoid a sudden zoom-in.
             if same_train then
                 created_waypoints[1].transition_time = table_size(target_train.carriages) * 15
-                -- created_waypoints[1].zoom = nil -- temporary until zoom issue is fixed
                 record_history = false
             end
 
@@ -459,12 +479,16 @@ local function cutscene_next_tick_function()
         else
             attempts = attempts and attempts + 1 or 0
             if attempts > 30 then
+                local fallback = target_util.train_camera_target(target_train)
+                if not fallback then
+                    storage.create_cutscene_next_tick[player_index] = nil
+                    goto next_player
+                end
                 chatty_print(chatty_name .. "new target request accepted with state [" .. verbose_states[state] .. "] and speed [" .. speed .. "]")
-                local created_waypoints = create_waypoint(target_train.carriages[1], player_index)
+                local created_waypoints = create_waypoint(fallback, player_index)
                 local record_history = true
                 if same_train then
                     created_waypoints[1].transition_time = table_size(target_train.carriages) * 15
-                    -- created_waypoints[1].zoom = nil -- temporary until zoom issue is fixed
                     record_history = false
                 end
                 play_cutscene(created_waypoints, player_index, record_history, data.start_achievement)
@@ -515,7 +539,6 @@ local function check_achievements()
     end
 end
 
--- print notable events when a player unlocks a trainsaver achievement
 script.on_event(defines.events.on_achievement_gained, function(event)
     local achievement_name = event.achievement.name
     local player = game.get_player(event.player_index)
@@ -587,8 +610,8 @@ script.on_event(defines.events.on_cutscene_cancelled, cutscene_cancelled)
 script.on_event(defines.events.on_cutscene_waypoint_reached, cutscene_waypoint_reached)
 script.on_event(defines.events.on_cutscene_finished, cutscene_finished)
 
--- when any train changes state, check a whole bunch of stuff and tell trainsaver to focus on it depending on if various conditions are met
 script.on_event(defines.events.on_train_changed_state, on_train_changed_state)
+script.on_event(defines.events.on_train_created, on_train_created)
 
 -- if cutscene character takes any damage, immediately end cutscene so player can deal with that or see death screen message. Also unlock any achievements if available
 local character_damaged_filter = { { filter = "type", type = "character" } }

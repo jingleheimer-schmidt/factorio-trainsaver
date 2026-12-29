@@ -11,7 +11,7 @@ local chatty_print = message_util.chatty_print
 
 local target_util = require("util.target")
 local target_is_entity = target_util.target_is_entity
-local target_is_locomotive = target_util.target_is_locomotive
+local target_train = target_util.target_train
 local target_is_spider = target_util.target_is_spider
 local target_is_rocket_silo = target_util.target_is_rocket_silo
 local current_trainsaver_target = target_util.current_trainsaver_target
@@ -145,9 +145,10 @@ local function cutscene_ended_nil_globals(player_index)
     storage.spider_walking_until_tick = storage.spider_walking_until_tick or {}
     storage.spider_walking_until_tick[player_index] = nil
 
-    -- gobals that aren't supposed to be used any more, but might still exist from older versions of the mod
     storage.followed_loco = storage.followed_loco or {}
     storage.followed_loco[player_index] = nil
+
+    -- Legacy fields from older saves.
     storage.driving_since_tick = storage.driving_since_tick or {}
     storage.driving_since_tick[player_index] = nil
     storage.wait_signal_since_tick = storage.wait_signal_since_tick or {}
@@ -156,6 +157,27 @@ local function cutscene_ended_nil_globals(player_index)
     storage.station_minimum[player_index] = nil
     storage.driving_minimum = storage.driving_minimum or {}
     storage.driving_minimum[player_index] = nil
+end
+
+---@class FollowedLocomotiveData
+---@field unit_number uint
+---@field train_id uint
+---@field loco LuaEntity
+
+-- Changing the tracked locomotive leaves the camera target and viewing timers intact.
+---@param player_index uint
+---@param stock LuaEntity|LuaCommandable
+---@param train LuaTrain?
+---@return LuaEntity?
+local function update_followed_loco(player_index, stock, train)
+    local locomotive = train and target_util.train_locomotive(train, stock)
+    storage.followed_loco = storage.followed_loco or {} ---@type table<uint, FollowedLocomotiveData>
+    storage.followed_loco[player_index] = locomotive and {
+        unit_number = locomotive.unit_number,
+        train_id = train.id,
+        loco = locomotive,
+    }
+    return locomotive
 end
 
 -- update all the globals for a newly created cutscene
@@ -185,24 +207,10 @@ local function update_globals_new_cutscene(player, created_waypoints)
     -- update number of waypoints global
     storage.number_of_waypoints = storage.number_of_waypoints or {} ---@type table<uint, integer>
     storage.number_of_waypoints[player_index] = #created_waypoints
-    ---@class FollowedLocomotiveData
-    ---@field unit_number uint
-    ---@field train_id uint
-    ---@field loco LuaEntity
-    -- clear the followed locomotive before recording the new target
-    storage.followed_loco = storage.followed_loco or {} ---@type table<uint, FollowedLocomotiveData>
-    storage.followed_loco[player_index] = nil
-    -- update the followed_loco global
-    if target_is_locomotive(waypoint_target) then
-        local locomotive = waypoint_target --[[@as LuaEntity]]
-        local followed_locomotive_data = {
-            unit_number = locomotive.unit_number,
-            train_id = locomotive.train.id,
-            loco = locomotive,
-        }
-        storage.followed_loco[player_index] = followed_locomotive_data
+    local train = target_train(waypoint_target)
+    if update_followed_loco(player_index, waypoint_target, train) then
         -- update driving minimum global
-        local state = locomotive.train.state
+        local state = train.state
         if active_states[state] then
             storage.driving_until_tick = storage.driving_until_tick or {} ---@type table<uint, uint|number>
             storage.driving_until_tick[player_index] = current_tick + driving_minimum
@@ -251,14 +259,11 @@ local function update_wait_at_station(event)
         if not trainsaver_is_active(player) then goto next_player end
         local player_index = player.index
         local current_target = current_trainsaver_target(player)
-        if not target_is_locomotive(current_target) then goto next_player end
-        local current_target_train = current_target and current_target.train --[[@as LuaTrain]]
-        if not (train.id == current_target_train.id) then goto next_player end
+        if not target_train(current_target, train) then goto next_player end
         storage.wait_station_until_tick = storage.wait_station_until_tick or {}
         storage.wait_station_until_tick[player_index] = game.tick + player.mod_settings["ts-station-minimum"].value * 60
         if storage.chatty then
-            -- local target_name = chatty_target_train_name(train)
-            local target_name = get_chatty_name(storage.followed_loco[player_index].loco)
+            local target_name = get_chatty_name(current_target)
             local chatty_name = get_chatty_name(player)
             game.print(chatty_name .. "current target [" .. target_name .. "] changed to state [" .. verbose_states[train.state] .. "]. wait_station_until_tick set to [" .. storage.wait_station_until_tick[player_index] .. "]", { sound = defines.print_sound.never })
         end
@@ -277,9 +282,7 @@ local function update_wait_at_signal(train_changed_state_event)
         for _, player in pairs(game.connected_players) do
             if not trainsaver_is_active(player) then goto next_player end
             local current_target = current_trainsaver_target(player)
-            if not target_is_locomotive(current_target) then goto next_player end
-            local current_target_train = current_target and current_target.train --[[@as LuaTrain]]
-            if not (train.id == current_target_train.id) then goto next_player end
+            if not target_train(current_target, train) then goto next_player end
             storage.wait_signal_until_tick = storage.wait_signal_until_tick or {}
             storage.wait_signal_until_tick[player.index] = game.tick + (player.mod_settings["ts-wait-at-signal"].value * 60)
             if storage.chatty then
@@ -295,9 +298,7 @@ local function update_wait_at_signal(train_changed_state_event)
         for _, player in pairs(game.connected_players) do
             if not trainsaver_is_active(player) then goto next_player end
             local current_target = current_trainsaver_target(player)
-            if not target_is_locomotive(current_target) then goto next_player end
-            local current_target_train = current_target and current_target.train --[[@as LuaTrain]]
-            if not (train.id == current_target_train.id) then goto next_player end
+            if not target_train(current_target, train) then goto next_player end
             storage.wait_signal_until_tick = storage.wait_signal_until_tick or {}
             storage.wait_signal_until_tick[player.index] = nil
             if storage.chatty then
@@ -312,6 +313,7 @@ end
 
 return {
     cutscene_ended_nil_globals = cutscene_ended_nil_globals,
+    update_followed_loco = update_followed_loco,
     update_globals_new_cutscene = update_globals_new_cutscene,
     update_wait_at_station = update_wait_at_station,
     update_wait_at_signal = update_wait_at_signal,

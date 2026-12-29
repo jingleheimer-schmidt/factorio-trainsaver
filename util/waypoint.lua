@@ -8,7 +8,6 @@ local calculate_distance = math_util.calculate_distance
 local convert_speed_into_time = math_util.convert_speed_into_time
 
 local target_util = require("util.target")
-local target_is_locomotive = target_util.target_is_locomotive
 local target_is_spider = target_util.target_is_spider
 local target_is_unit_group = target_util.target_is_unit_group
 
@@ -93,8 +92,9 @@ local function create_waypoint(waypoint_target, player_index)
 
     -- set transition time for final waypoint based on where we think the waypoint target will be when the cutscene is over
     local waypoint_2_start_entity = {} ---@type LuaEntity
-    if target_is_locomotive(waypoint_target) then
-        waypoint_2_start_entity = waypoint_target.train.path_end_stop or waypoint_target.train.path_end_rail or {}
+    local train = target_util.target_train(waypoint_target)
+    if train then
+        waypoint_2_start_entity = train.path_end_stop or train.path_end_rail or {}
     elseif target_is_spider(waypoint_target) then
         if waypoint_target.autopilot_destinations then
             waypoint_2_start_entity = {

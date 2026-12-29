@@ -5,7 +5,6 @@ local chatty_print = message_util.chatty_print
 local print_notable_event = message_util.print_notable_event
 
 local target_util = require("util.target")
-local target_is_locomotive = target_util.target_is_locomotive
 local target_is_spidertron = target_util.target_is_spider
 
 local globals_util = require("util.globals")
@@ -115,8 +114,8 @@ local function play_cutscene(created_waypoints, player_index, register_history, 
 
     -- unlock any achievements if possible
     local waypoint_target = created_waypoints[1].target
-    if waypoint_target and target_is_locomotive(waypoint_target) and waypoint_target.train then
-        local train = waypoint_target.train
+    local train = target_util.target_train(waypoint_target)
+    if train then
         local passengers = train and train.passengers
         if passengers then
             for _, passenger in pairs(passengers) do
