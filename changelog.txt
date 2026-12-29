@@ -29,6 +29,7 @@ Date: ????
     - Restored the driving minimum timer and lead locomotive tracking when the watched train departs for an ignored station
     - Prevented another train from taking focus when it departs on the same tick as the watched train
     - Prevented the Start hotkey from ending an active session or interrupting a return when pressed again
+    - Fixed character zoom resetting after returning from a screensaver started in Remote view
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
     - Clarified English achievement, setting, command, and message text

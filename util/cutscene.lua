@@ -45,10 +45,20 @@ end
 local function set_cutscene_controller(waypoints, player)
     local transfer_alt_mode = player.game_view_settings.show_entity_info
     local player_index = player.index
-    update_player_data(player, waypoints)
-    local player_data = storage.player_data[player_index]
+    local player_data = update_player_data(player, waypoints)
     local player_position = player.position
     local player_zoom = player.zoom
+    -- Remote exposes only the chart zoom. Read the underlying camera before
+    -- spectator replaces it, keeping the chart as the cutscene's starting view.
+    if player.controller_type == defines.controllers.remote
+        and player.physical_controller_type == defines.controllers.character
+        and player_data.character and player_data.character.valid
+        and not player_data.character_zoom and not player.hub and not player.cargo_pod then
+        player.exit_remote_view()
+        if player.controller_type == defines.controllers.character and player.character == player_data.character then
+            player_data.character_zoom = player.zoom
+        end
+    end
     local current_continuous_duration = storage.current_continuous_duration and storage.current_continuous_duration[player_index] or 0
     player.set_controller { type = defines.controllers.spectator } -- triggers cutscene_ended 
     player.teleport(player_position, get_intended_cutscene_surface(waypoints), true)

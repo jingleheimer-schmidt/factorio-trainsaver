@@ -55,6 +55,7 @@ end
 ---@field surface SurfaceIdentification
 ---@field physical_surface SurfaceIdentification
 ---@field zoom number
+---@field character_zoom number? Zoom underneath Remote, when accessible at entry.
 ---@field controller_type defines.controllers
 ---@field character LuaEntity?
 ---@field waypoint_count integer
@@ -71,6 +72,10 @@ local function reset_player_data(player, player_data)
             type = defines.controllers.character,
             character = character,
         }
+        -- Restore the character camera before Remote hides it again.
+        if player.controller_type == defines.controllers.character and (player_data.character_zoom or 0) > 0 then
+            player.zoom = player_data.character_zoom
+        end
     else
         player.set_controller {
             type = defines.controllers.ghost,
