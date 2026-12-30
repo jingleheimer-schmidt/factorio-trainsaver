@@ -115,22 +115,23 @@ local function sync_color(player_index)
     game.players[player_index].character.color = game.players[player_index].color
 end
 
--- When a train resumes travel, refresh its leading carriage for existing viewers
--- and offer it to other viewers whose current target allows a switch.
+-- Refresh the watched train on any departure from idle. Only station and
+-- signal departures can offer a different train to other viewers.
 ---@param event EventData.on_train_changed_state
 local function train_changed_state(event)
     local new_target = event.train
     local old_state = event.old_state
     local new_state = event.train.state
-    if not ((wait_station_states[old_state] or (wait_signal_states[old_state])) and active_states[new_state]) then return end
-    local new_target_name = get_chatty_name(new_target)
-    local ignored_station_names = storage.ignored_station_names or {}
-    local destination_station_name = new_target.path_end_stop and new_target.path_end_stop.backer_name
-    local ignored_destination = destination_station_name and ignored_station_names[destination_station_name]
-    if ignored_destination then
-        chatty_print("[" .. game.tick .. "] potential target [" .. new_target_name .. "] headed to station [" .. destination_station_name .. "] ([color=red]ignored[/color] as a new target)")
-    else
-        chatty_print("[" .. game.tick .. "] potential target [" .. new_target_name .. "] changed state from [" .. verbose_states[old_state] .. "] to [" .. verbose_states[new_state] .. "]")
+    if not (idle_states[old_state] and active_states[new_state]) then return end
+    local offer_to_others = wait_station_states[old_state] or wait_signal_states[old_state]
+    if offer_to_others then
+        local destination = new_target.path_end_stop and new_target.path_end_stop.backer_name
+        if destination and storage.ignored_station_names and storage.ignored_station_names[destination] then
+            offer_to_others = false
+            chatty_print("[" .. game.tick .. "] potential target [" .. get_chatty_name(new_target) .. "] headed to station [" .. destination .. "] ([color=red]ignored[/color] as a new target)")
+        else
+            chatty_print("[" .. game.tick .. "] potential target [" .. get_chatty_name(new_target) .. "] changed state from [" .. verbose_states[old_state] .. "] to [" .. verbose_states[new_state] .. "]")
+        end
     end
     for _, player in pairs(game.connected_players) do
         if not trainsaver_is_active(player) then goto next_player end
@@ -145,7 +146,7 @@ local function train_changed_state(event)
             create_cutscene_next_tick(player_index, new_target, "same train")
             goto next_player
         end
-        if ignored_destination then goto next_player end
+        if not offer_to_others then goto next_player end
         if not current_target_train then goto spider_handling end
         -- The watched train takes priority over other departures while its direction is unknown.
         if active_states[current_target_train.state] then
