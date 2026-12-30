@@ -1,7 +1,22 @@
 ---------------------------------------------------------------------------------------------------
 Version: 0.1.2
 Date: ????
+  Features:
+    - added 7 achievements for starting trainsaver, watching a spidertron, and viewing 25, 50, or 100 different trains
+    - added custom achievement icons and optional chat announcements
   Changes:
+    - signal, station, and driving minimums now accept decimal values
+  Bugfixes:
+    - the camera now follows the leading wagon or locomotive, even after a delayed reversal
+    - fixed unwanted camera switches when two trains depart at once
+    - fixed errors when returning from another surface and restored the original zoom on exit
+    - trainsaver now exits reliably when your character takes damage
+    - fixed how achievements count viewing time, streaks, and unique trains
+    - pressing Start again no longer interrupts a session, and End cancels pending starts
+    - Previous now steps back correctly when watch history is full
+    - disabling scope creep now prevents trainsaver from starting on a spidertron
+  Locale:
+    - localized chat messages and clarified English descriptions and command help
 ---------------------------------------------------------------------------------------------------
 Version: 0.1.1
 Date: 2026-02-02

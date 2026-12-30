@@ -1,4 +1,4 @@
-
+---@type data.CustomInputPrototype
 local toggle_trainsaver_key = {
     type = "custom-input",
     name = "toggle-trainsaver",
@@ -9,6 +9,7 @@ local toggle_trainsaver_key = {
     order = "[1][A]",
 }
 
+---@type data.CustomInputPrototype
 local start_trainsaver_key = {
     type = "custom-input",
     name = "start-trainsaver",
@@ -19,6 +20,7 @@ local start_trainsaver_key = {
     order = "[2][A]",
 }
 
+---@type data.CustomInputPrototype
 local end_trainsaver_key = {
     type = "custom-input",
     name = "end-trainsaver",
@@ -29,6 +31,7 @@ local end_trainsaver_key = {
     order = "[1][B]",
 }
 
+---@type data.CustomInputPrototype
 local open_inventory_trainsaver_key = {
     type = "custom-input",
     name = "open-inventory-trainsaver",
@@ -38,6 +41,7 @@ local open_inventory_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local open_technology_gui_trainsaver_key = {
     type = "custom-input",
     name = "open-research-trainsaver",
@@ -47,6 +51,7 @@ local open_technology_gui_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local open_production_stats_gui_trainsaver_key = {
     type = "custom-input",
     name = "open-production-stats-trainsaver",
@@ -56,6 +61,7 @@ local open_production_stats_gui_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local open_logistic_network_gui_trainsaver_key = {
     type = "custom-input",
     name = "open-logistic-netowrk-trainsaver",
@@ -65,6 +71,7 @@ local open_logistic_network_gui_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local toggle_menu_trainsaver_key = {
     type = "custom-input",
     name = "toggle-menu-trainsaver",
@@ -74,6 +81,7 @@ local toggle_menu_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local open_train_gui_trainsaver_key = {
     type = "custom-input",
     name = "open-train-gui-trainsaver",
@@ -83,6 +91,7 @@ local open_train_gui_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local toggle_driving_trainsaver_key = {
     type = "custom-input",
     name = "toggle-driving-trainsaver",
@@ -92,6 +101,7 @@ local toggle_driving_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local move_up_trainsaver_key = {
     type = "custom-input",
     name = "move-up-trainsaver",
@@ -101,6 +111,7 @@ local move_up_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local move_down_trainsaver_key = {
     type = "custom-input",
     name = "move-down-trainsaver",
@@ -110,6 +121,7 @@ local move_down_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local move_right_trainsaver_key = {
     type = "custom-input",
     name = "move-right-trainsaver",
@@ -119,6 +131,7 @@ local move_right_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local move_left_trainsaver_key = {
     type = "custom-input",
     name = "move-left-trainsaver",
@@ -128,6 +141,7 @@ local move_left_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local toggle_map_trainsaver_key = {
     type = "custom-input",
     name = "toggle-map-trainsaver",
@@ -137,6 +151,7 @@ local toggle_map_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local shoot_enemy_trainsaver_key = {
     type = "custom-input",
     name = "shoot-enemy-trainsaver",
@@ -146,6 +161,7 @@ local shoot_enemy_trainsaver_key = {
     action = "lua",
 }
 
+---@type data.CustomInputPrototype
 local next_target_trainsaver_key = {
     type = "custom-input",
     name = "next-target-trainsaver",
@@ -156,6 +172,7 @@ local next_target_trainsaver_key = {
     order = "[3][A]",
 }
 
+---@type data.CustomInputPrototype
 local previous_target_trainsaver_key = {
     type = "custom-input",
     name = "previous-target-trainsaver",
@@ -166,113 +183,119 @@ local previous_target_trainsaver_key = {
     order = "[3][B]",
 }
 
-local self_reflection_achievement = {
-    type = "achievement",
-    name = "trainsaver-self-reflection",
-    order = "t[secret]-a[1][self-reflection]",
-    icon = "__base__/graphics/achievement/lazy-bastard.png",
-    icon_size = 128,
-    hidden = false,
+local achievements = {
+    -- section a: start methods --
+    {
+        name = "trainsaver-toggled-command",
+        order = "t[trainsaver]-a[1]-[toggled-command]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-toggled-command.png",
+    },
+    {
+        name = "trainsaver-toggled-hotkey",
+        order = "t[trainsaver]-a[2]-[toggled-hotkey]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-toggled-hotkey.png",
+    },
+    {
+        name = "trainsaver-afk-auto-start",
+        order = "t[trainsaver]-a[3]-[afk-auto-start]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-afk-auto-start.png",
+    },
+    -- section b: time flies --
+    {
+        name = "trainsaver-continuous-10-minutes",
+        order = "t[trainsaver]-ba[1]-[continuous-10-minutes]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-continuous-10-minutes.png",
+    },
+    {
+        name = "trainsaver-continuous-30-minutes",
+        order = "t[trainsaver]-ba[2]-[continuous-30-minutes]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-continuous-30-minutes.png",
+    },
+    {
+        name = "trainsaver-continuous-60-minutes",
+        order = "t[trainsaver]-ba[3]-[continuous-60-minutes]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-continuous-60-minutes.png",
+    },
+    {
+        name = "trainsaver-1-hours-total",
+        order = "t[trainsaver]-bb[1]-[1-hours-total]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-1-hours-total.png",
+    },
+    {
+        name = "trainsaver-2-hours-total",
+        order = "t[trainsaver]-bb[2]-[2-hours-total]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-2-hours-total.png",
+    },
+    {
+        name = "trainsaver-5-hours-total",
+        order = "t[trainsaver]-bb[3]-[5-hours-total]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-5-hours-total.png",
+    },
+    -- section c: statistics --
+    {
+        name = "trainsaver-view-25-trains",
+        order = "t[trainsaver]-c[1]-[view-25-trains]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-view-25-trains.png",
+    },
+    {
+        name = "trainsaver-view-50-trains",
+        order = "t[trainsaver]-c[2]-[view-50-trains]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-view-50-trains.png",
+    },
+    {
+        name = "trainsaver-view-100-trains",
+        order = "t[trainsaver]-c[3]-[view-100-trains]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-view-100-trains.png",
+    },
+    -- section d: eye spy --
+    {
+        name = "trainsaver-find-a-friend",
+        order = "t[trainsaver]-d[1]-[find-a-friend]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-find-a-friend.png",
+    },
+    {
+        name = "trainsaver-long-haul",
+        order = "t[trainsaver]-d[2]-[long-haul]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-long-haul.png",
+    },
+    {
+        name = "trainsaver-spidertron-viewed",
+        order = "t[trainsaver]-d[3]-[spidertron-viewed]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-spidertron-viewed.png",
+    },
+    {
+        name = "trainsaver-a-spectacular-view",
+        order = "t[trainsaver]-d[4]-[a-spectacular-view]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-a-spectacular-view.png",
+        hidden = true,
+    },
+    -- section e: contingency plan --
+    {
+        name = "trainsaver-character-damaged",
+        order = "t[trainsaver]-e[1]-[character-damaged]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-character-damaged.png",
+        hidden = true,
+    },
+    {
+        name = "trainsaver-damaged-by-followed-train",
+        order = "t[trainsaver]-e[2]-[damaged-by-followed-train]",
+        icon = "__trainsaver__/graphics/achievement/trainsaver-damaged-by-followed-train.png",
+        hidden = true,
+    }
 }
 
-local find_a_friend_achievement = {
-    type = "achievement",
-    name = "trainsaver-find-a-friend",
-    order = "t[secret]-a[2][find-a-friend]",
-    icon = "__base__/graphics/achievement/lazy-bastard.png",
-    icon_size = 128,
-    hidden = false,
-}
-
-local continuous_ten_minutes_achievement = {
-    type = "achievement",
-    name = "trainsaver-continuous-10-minutes",
-    order = "t[secret]-b[1][continuous-10-minutes]",
-    icon = "__base__/graphics/achievement/getting-on-track.png",
-    icon_size = 128,
-    hidden = false,
-}
-
-local continuous_thirty_minutes_achievement = {
-    type = "achievement",
-    name = "trainsaver-continuous-30-minutes",
-    order = "t[secret]-b[2][continuous-30-minutes]",
-    icon = "__base__/graphics/achievement/getting-on-track.png",
-    icon_size = 128,
-    hidden = false,
-}
-
-local continuous_one_hour_achievement = {
-    type = "achievement",
-    name = "trainsaver-continuous-60-minutes",
-    order = "t[secret]-b[3][continuous-60-minutes]",
-    icon = "__base__/graphics/achievement/getting-on-track-like-a-pro.png",
-    icon_size = 128,
-    hidden = false,
-}
-
-local total_one_hours_achievement = {
-    type = "achievement",
-    name = "trainsaver-1-hours-total",
-    order = "t[secret]-c[1][1-hours-total]",
-    icon = "__base__/graphics/achievement/getting-on-track.png",
-    icon_size = 128,
-    hidden = false,
-}
-
-local total_two_hours_achievement = {
-    type = "achievement",
-    name = "trainsaver-2-hours-total",
-    order = "t[secret]-c[2][2-hours-total]",
-    icon = "__base__/graphics/achievement/getting-on-track.png",
-    icon_size = 128,
-    hidden = false,
-}
-
-local total_five_hours_achievement = {
-    type = "achievement",
-    name = "trainsaver-5-hours-total",
-    order = "t[secret]-c[3][5-hours-total]",
-    icon = "__base__/graphics/achievement/getting-on-track-like-a-pro.png",
-    icon_size = 128,
-    hidden = false,
-}
-
-local rocket_launched_achievement = {
-    type = "achievement",
-    name = "trainsaver-a-spectacular-view",
-    order = "t[secret]-d[1][a-spectacular-view]",
-    icon = "__base__/graphics/achievement/smoke-me-a-kipper-i-will-be-back-for-breakfast.png",
-    icon_size = 128,
-    hidden = true,
-}
-
-local character_damaged_achievement = {
-    type = "achievement",
-    name = "trainsaver-character-damaged",
-    order = "t[secret]-d[2][character-damaged]",
-    icon = "__base__/graphics/achievement/watch-your-step.png",
-    icon_size = 128,
-    hidden = true,
-}
-
-local damaged_by_followed_train_achievement = {
-    type = "achievement",
-    name = "trainsaver-damaged-by-followed-train",
-    order = "t[secret]-d[3][damaged-by-followed-train]",
-    icon = "__base__/graphics/achievement/watch-your-step.png",
-    icon_size = 128,
-    hidden = true,
-}
-
-local the_long_haul_achievement = {
-    type = "achievement",
-    name = "trainsaver-long-haul",
-    order = "t[secret]-a[3][long-haul]",
-    icon = "__base__/graphics/achievement/trans-factorio-express.png",
-    icon_size = 128,
-    hidden = false,
-}
+for _, achievement in pairs(achievements) do
+    data:extend({
+        {
+            type = "achievement",
+            name = achievement.name,
+            order = achievement.order,
+            icon = achievement.icon,
+            icon_size = 128,
+            hidden = achievement.hidden or false,
+        }
+    })
+end
 
 data:extend({
     toggle_trainsaver_key,
@@ -293,16 +316,4 @@ data:extend({
     shoot_enemy_trainsaver_key,
     next_target_trainsaver_key,
     previous_target_trainsaver_key,
-    -- self_reflection_achievement,
-    find_a_friend_achievement,
-    continuous_ten_minutes_achievement,
-    continuous_thirty_minutes_achievement,
-    continuous_one_hour_achievement,
-    total_one_hours_achievement,
-    total_two_hours_achievement,
-    total_five_hours_achievement,
-    rocket_launched_achievement,
-    character_damaged_achievement,
-    damaged_by_followed_train_achievement,
-    the_long_haul_achievement,
 })

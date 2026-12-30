@@ -11,7 +11,6 @@ local get_chatty_name = message_util.get_chatty_name
 local chatty_print = message_util.chatty_print
 
 local target_util = require("util.target")
-local target_is_locomotive = target_util.target_is_locomotive
 local target_is_spider = target_util.target_is_spider
 local target_is_rocket_silo = target_util.target_is_rocket_silo
 local current_trainsaver_target = target_util.current_trainsaver_target
@@ -90,6 +89,7 @@ local function trainsaver_is_active(player)
     end
 end
 
+-- Decide whether Trainsaver may automatically switch away from the supplied or current target.
 ---@param player LuaPlayer
 ---@param waypoint_target LuaEntity|LuaCommandable?
 ---@return boolean
@@ -98,14 +98,14 @@ local function waypoint_target_passes_inactivity_checks(player, waypoint_target)
     waypoint_target = waypoint_target or current_trainsaver_target(player)
     if not waypoint_target then return true end
     local current_target_name = get_chatty_name(waypoint_target)
+    local train = target_util.target_train(waypoint_target)
     local chatty_name = get_chatty_name(player)
     storage.cutscene_ending = storage.cutscene_ending or {}
     if storage.cutscene_ending[player.index] then
         chatty_print(chatty_name .. "denied. trainsaver is ending")
         passes_inactivity_checks = false
-    elseif target_is_locomotive(waypoint_target) then
-        local locomotive = waypoint_target
-        local state = locomotive.train.state
+    elseif train then
+        local state = train.state
         local exceeds_driving = active_states[state] and exceeded_driving_minimum(player)
         local exceeds_station = wait_station_states[state] and exceeded_station_minimum(player)
         local exceeds_signal = wait_signal_states[state] and exceeded_signal_minimum(player)
@@ -141,8 +141,9 @@ local function waypoint_target_passes_inactivity_checks(player, waypoint_target)
                 passes_inactivity_checks = false
             end
         else
+            -- A moving spidertron with no next destination qualifies for neither timer.
             chatty_print(chatty_name .. "denied. current target [" .. current_target_name .. "] is settling down")
-            passes_inactivity_checks = false -- when would this happen??
+            passes_inactivity_checks = false
         end
     elseif target_is_rocket_silo(waypoint_target) then
         chatty_print(chatty_name .. "denied. current target [" .. current_target_name .. "] is launching a rocket")

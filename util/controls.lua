@@ -5,10 +5,7 @@ local trainsaver_is_active = status_util.trainsaver_is_active
 local message_util = require("util.message")
 local chatty_print = message_util.chatty_print
 local get_chatty_name = message_util.get_chatty_name
-
-local math_util = require("util.math")
-local calculate_distance = math_util.calculate_distance
-local convert_speed_into_time = math_util.convert_speed_into_time
+local print_notable_event = message_util.print_notable_event
 
 local cutscene_util = require("util.cutscene")
 local create_cutscene_next_tick = cutscene_util.create_cutscene_next_tick
@@ -16,10 +13,11 @@ local play_cutscene = cutscene_util.play_cutscene
 
 local target_util = require("util.target")
 local current_trainsaver_target = target_util.current_trainsaver_target
-local target_is_locomotive = target_util.target_is_locomotive
 
 local waypoint_util = require("util.waypoint")
 local create_waypoint = waypoint_util.create_waypoint
+local character_return_zoom = waypoint_util.character_return_zoom
+local calculate_transition_time = waypoint_util.calculate_transition_time
 
 local gui_util = require("util.gui")
 local toggle_gui = gui_util.toggle_gui
@@ -28,8 +26,8 @@ local globals_util = require("util.globals")
 local update_globals_new_cutscene = globals_util.update_globals_new_cutscene
 local reset_player_data = globals_util.reset_player_data
 
--- end the screensaver
----@param command EventData.on_console_command | CustomCommandData
+-- End the active session immediately, or transition back to the character if requested and possible.
+---@param command EventData.CustomInputEvent | EventData.on_console_command | CustomCommandData
 ---@param ending_transition boolean?
 local function end_trainsaver(command, ending_transition)
     local player_index = command.player_index
@@ -38,41 +36,40 @@ local function end_trainsaver(command, ending_transition)
     if not player then return end
     if not trainsaver_is_active(player) then return end
     local chatty_name = get_chatty_name(player)
-    -- if the cutscene creator mod created the cutscene, don't cancel it
+    -- Leave cutscenes owned by Cutscene Creator alone.
     if remote.interfaces["cc_check"] and remote.interfaces["cc_check"]["cc_status"] then
         if remote.call("cc_check", "cc_status", player_index) == "active" then return end
     end
-    -- if we're not doing a transition, then just exit the cutscene immediately
     if not ending_transition then
         chatty_print(chatty_name .. "exit trainsaver (instant) requested")
         player.exit_cutscene()
         return
     end
-    -- if we're already in the process of exiting, then just exit immediately
+    -- A second End request skips the return trip.
     if (storage.cutscene_ending and (storage.cutscene_ending[player_index] and (storage.cutscene_ending[player_index] == true))) then
         chatty_print(chatty_name .. "trainsaver is currently exiting. immediate exit requested")
         player.exit_cutscene()
         return
     end
     local character = player.cutscene_character or player.character or (storage.player_data[player_index] and storage.player_data[player_index].character)
-    -- if player doesn't have a character or cutscene_character to return to, then just exit immediately
     if not (character and character.valid) then
         chatty_print(chatty_name .. "has no character or cutscene_character. immediate exit requested")
         player.exit_cutscene()
         return
     end
-    -- create a new cutscene from current position back to cutscene character position so the exit is nice and smooth
     chatty_print(chatty_name .. "exit trainsaver (transition) requested")
     local mod_settings = player.mod_settings
     local waypoint_target = character
-    local transition_time = mod_settings["ts-transition-speed"].value --[[@as number]]
+    local transition_time = calculate_transition_time(
+        player,
+        player.position,
+        player.surface_index,
+        waypoint_target.position,
+        waypoint_target.surface_index
+    )
     local variable_zoom = mod_settings["ts-variable-zoom"].value --[[@as boolean]]
     local zoom = mod_settings["ts-zoom"].value --[[@as number]]
     local wait_time = 30
-    if transition_time > 0 then
-        local distance_in_meters = calculate_distance(player.position, waypoint_target.position)
-        transition_time = convert_speed_into_time(transition_time, distance_in_meters)
-    end
     if variable_zoom then
         zoom = (math.random(((zoom - (zoom * .20)) * 1000), (((zoom + (zoom * .20))) * 1000))) / 1000
     end
@@ -81,7 +78,7 @@ local function end_trainsaver(command, ending_transition)
             target = waypoint_target,
             transition_time = transition_time,
             time_to_wait = wait_time,
-            zoom = zoom
+            zoom = character_return_zoom(player, waypoint_target, zoom)
         },
     }
     local character_name = player.character and player.character.name or "cutscene character"
@@ -93,10 +90,8 @@ local function end_trainsaver(command, ending_transition)
     end
     local transfer_alt_mode = player.game_view_settings.show_entity_info
     local player_position = player.position
-
-    ---@type table<uint, boolean>
-    storage.cutscene_ending = storage.cutscene_ending or {}
-    storage.cutscene_ending[player_index] = true
+    local player_data = storage.player_data and storage.player_data[player_index]
+    local continuous_duration = storage.current_continuous_duration and storage.current_continuous_duration[player_index]
 
     player.set_controller(
         {
@@ -106,9 +101,16 @@ local function end_trainsaver(command, ending_transition)
             start_zoom = player.zoom, -- temporary until zoom issue is fixed
         }
     )
+    if player.controller_type == defines.controllers.cutscene then
+        storage.player_data[player_index] = player_data
+        storage.current_continuous_duration[player_index] = continuous_duration
+        storage.trainsaver_status[player_index] = "active"
+        ---@type table<uint, boolean>
+        storage.cutscene_ending = storage.cutscene_ending or {}
+        storage.cutscene_ending[player_index] = true
+    end
     toggle_gui(player, false)
     player.game_view_settings.show_entity_info = transfer_alt_mode
-    -- update globals for a cutscene ending
     ---@type table<uint, number|uint>
     storage.wait_signal_until_tick = storage.wait_signal_until_tick or {}
     storage.wait_signal_until_tick[player_index] = nil
@@ -119,7 +121,7 @@ local function end_trainsaver(command, ending_transition)
     storage.driving_until_tick = storage.driving_until_tick or {}
     storage.driving_until_tick[player_index] = nil
 
-    -- these ones aren't used any more, but we'll keep them around for a while just because
+    -- Legacy fields from older saves.
     storage.driving_since_tick = storage.driving_since_tick or {}
     storage.driving_since_tick[player_index] = nil
     storage.wait_station_since_tick = storage.wait_station_since_tick or {}
@@ -128,8 +130,23 @@ local function end_trainsaver(command, ending_transition)
     storage.wait_at_signal[player_index] = nil
 end
 
--- start the screensaver :D
----@param command EventData.on_console_command | CustomCommandData
+-- A start can spend several ticks waiting for a train to move. Recheck the
+-- player's controller on each attempt, allowing switches within our own session.
+---@param player LuaPlayer
+---@param allow_active boolean?
+---@return boolean
+local function can_start_trainsaver(player, allow_active)
+    if player.cargo_pod then return false end
+    local controller = player.controller_type
+    return controller == defines.controllers.character
+        or controller == defines.controllers.god
+        or controller == defines.controllers.remote
+        or (allow_active == true and trainsaver_is_active(player))
+end
+
+-- Search the player's force for a new target. Queue train views for the next tick
+-- or start an eligible spidertron view immediately.
+---@param command { name: string, player_index: uint?, start_achievement?: TrainsaverStartAchievement }
 ---@param train_to_ignore LuaTrain?
 ---@param entity_gone_restart boolean?
 local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
@@ -140,22 +157,17 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
     if not player then return end
     local chatty_name = get_chatty_name(player)
     local name = command.name
+    local scope_creep_enabled = player.mod_settings["ts-secrets"].value
     chatty_print(chatty_name .. "starting trainsaver")
-    local controller_type = player.controller_type
-    local allowed_controller_types = {
-        [defines.controllers.character] = true,
-        [defines.controllers.god] = true,
-        [defines.controllers.remote] = true,
-    }
-    if not (((name == "trainsaver") or (name == "ts-start")) and (allowed_controller_types[controller_type] or entity_gone_restart)) then return end
-
-    if player.cargo_pod then
-        chatty_print(chatty_name .. "player is in cargo pod, cannot start trainsaver")
-        end_trainsaver(command)
+    if name ~= "trainsaver" and name ~= "ts-start" then return end
+    if not can_start_trainsaver(player, entity_gone_restart) then
+        if player.cargo_pod then
+            chatty_print(chatty_name .. "player is in cargo pod, cannot start trainsaver")
+            end_trainsaver(command)
+        end
         return
     end
 
-    -- create a table of all trains
     local train_filter = { force = player.force }
     local all_trains = game.train_manager.get_trains(train_filter)
 
@@ -175,6 +187,11 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
 
     -- if there are no eligible trains, find a spidertron or exit trainsaver
     if not eligible_trains_with_movers[1] then
+        if not scope_creep_enabled then
+            chatty_print(chatty_name .. "no eligible trains found and scope creep is disabled, exiting trainsaver")
+            end_trainsaver(command)
+            return
+        end
         chatty_print(chatty_name .. "no eligible trains found, searching for spidertrons...")
         local spidertron = nil
         for _, surface in pairs(game.surfaces) do
@@ -193,7 +210,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
             if waypoints[1].zoom then
                 waypoints[1].zoom = waypoints[1].zoom * 1.75
             end
-            play_cutscene(waypoints, player.index, true)
+            play_cutscene(waypoints, player.index, true, command.start_achievement)
         else
             chatty_print(chatty_name .. "no spidertron found, exiting trainsaver")
             end_trainsaver(command)
@@ -201,7 +218,6 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
         return
     end
 
-    -- if there are any trains, make a table of all the active (on_the_path) ones
     local active_trains = {} --[=[@type LuaTrain[]]=]
     for _, train in pairs(eligible_trains_with_movers) do
         if train.state == defines.train_state.on_the_path then
@@ -215,36 +231,38 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
         local active_trains_sorted_by_remaining_path_length = util.table.deepcopy(active_trains)
         table.sort(active_trains_sorted_by_remaining_path_length,
             function(a, b) return (a.path.total_distance - a.path.travelled_distance) > (b.path.total_distance - b.path.travelled_distance) end)
-        create_cutscene_next_tick(player_index, active_trains_sorted_by_remaining_path_length[1])
+        create_cutscene_next_tick(player_index, active_trains_sorted_by_remaining_path_length[1], nil, command.start_achievement)
         chatty_print(chatty_name .. "requested cutscene for " .. player.name .. ", following train with longest remaining path")
         return
     end
 
-    -- if there are no active trains, search for active spidertrons
-    chatty_print(chatty_name .. "no active trains found, searching for active spidertrons...")
-    local spidertron = nil
-    for _, surface in pairs(game.surfaces) do
-        local spidertrons = surface.find_entities_filtered { type = "spider-vehicle", force = player.force }
-        for _, spider in pairs(spidertrons) do
-            if spider and spider.valid and spider.autopilot_destination then
-                spidertron = spider
-                break
+    -- if there are no active trains and scope creep is enabled, search for active spidertrons
+    if scope_creep_enabled then
+        chatty_print(chatty_name .. "no active trains found, searching for active spidertrons...")
+        local spidertron = nil
+        for _, surface in pairs(game.surfaces) do
+            local spidertrons = surface.find_entities_filtered { type = "spider-vehicle", force = player.force }
+            for _, spider in pairs(spidertrons) do
+                if spider and spider.valid and spider.autopilot_destination then
+                    spidertron = spider
+                    break
+                end
             end
+            if spidertron and spidertron.autopilot_destination then break end
         end
-        if spidertron and spidertron.autopilot_destination then break end
-    end
-    if spidertron and spidertron.valid then
-        chatty_print(chatty_name .. "found spidertron, creating cutscene")
-        local waypoints = create_waypoint(spidertron, player.index)
-        if waypoints[1].zoom then
-            waypoints[1].zoom = waypoints[1].zoom * 1.75
+        if spidertron and spidertron.valid then
+            chatty_print(chatty_name .. "found spidertron, creating cutscene")
+            local waypoints = create_waypoint(spidertron, player.index)
+            if waypoints[1].zoom then
+                waypoints[1].zoom = waypoints[1].zoom * 1.75
+            end
+            play_cutscene(waypoints, player.index, true, command.start_achievement)
+            return
         end
-        play_cutscene(waypoints, player.index, true)
-        return
     end
 
     -- if there are no trains on_the_path then make a table of trains waiting at stations
-    chatty_print(chatty_name .. "no active trains or spidertrons")
+    chatty_print(chatty_name .. "no active trains or eligible scope-creep targets")
     local trains_at_stations = {} --[=[@type LuaTrain[]]=]
     for _, train in pairs(eligible_trains_with_movers) do
         if train.state == defines.train_state.wait_station then
@@ -257,7 +275,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
     if trains_at_stations[1] then
         local random_train_index = math.random(table_size(trains_at_stations))
         local waypoint_target = trains_at_stations[random_train_index]
-        create_cutscene_next_tick(player_index, waypoint_target)
+        create_cutscene_next_tick(player_index, waypoint_target, nil, command.start_achievement)
         chatty_print(chatty_name .. "chose a random train waiting at a station")
         return
     end
@@ -266,7 +284,7 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
     chatty_print(chatty_name .. "no trains on_the_path or waiting at stations")
     local random_train_index = math.random(table_size(eligible_trains_with_movers))
     local waypoint_target = eligible_trains_with_movers[random_train_index]
-    create_cutscene_next_tick(player_index, waypoint_target)
+    create_cutscene_next_tick(player_index, waypoint_target, nil, command.start_achievement)
     chatty_print(chatty_name .. "chose a random train")
 end
 
@@ -275,25 +293,34 @@ end
 local function start_or_end_trainsaver(event)
     local player = game.get_player(event.player_index)
     if not player then return end
-    if ((player.controller_type == defines.controllers.character) or (player.controller_type == defines.controllers.god) or (player.controller_type == defines.controllers.remote)) then
+    if can_start_trainsaver(player) then
         local command = { name = "trainsaver", player_index = event.player_index }
+        if event.name == "trainsaver" then
+            command.start_achievement = "trainsaver-toggled-command"
+        elseif event.input_name == "toggle-trainsaver" or event.input_name == "start-trainsaver" then
+            command.start_achievement = "trainsaver-toggled-hotkey"
+        end
         start_trainsaver(command)
-    elseif player.controller_type == defines.controllers.cutscene then
-        -- local command = {player_index = event.player_index, ending_transition = true}
+    elseif player.controller_type == defines.controllers.cutscene and event.input_name ~= "start-trainsaver" then
         local command = { player_index = event.player_index }
         end_trainsaver(command, true)
     end
 end
 
----end trainsaver when the /end-trainsaver command is used
----@param event CustomCommandData
+-- Cancel a pending start or end the session. Only the End hotkey requests a return transition here.
+-- Failed starts also call end_trainsaver, so cancellation belongs in this explicit End handler.
+---@param event EventData.CustomInputEvent | CustomCommandData
 local function end_trainsaver_on_command(event)
-    local player = game.get_player(event.player_index)
+    local player_index = event.player_index
+    if not player_index then return end
+    local player = game.get_player(player_index)
     if not player then return end
-    if not trainsaver_is_active(player) then return end
-    -- local command = {player_index = event.player_index, ending_transition = true}
-    local command = { player_index = event.player_index }
-    end_trainsaver(command, true)
+    if not trainsaver_is_active(player) then
+        local pending = storage.create_cutscene_next_tick
+        if pending then pending[player_index] = nil end
+        return
+    end
+    end_trainsaver(event, event.input_name == "end-trainsaver")
 end
 
 ---focus trainsaver on a new target
@@ -303,17 +330,19 @@ local function focus_new_target(event)
     if not player then return end
     local current_target = current_trainsaver_target(player)
     if not current_target then return end
-    if target_is_locomotive(current_target) then
-        local chatty_name = get_chatty_name(player)
-        chatty_print(chatty_name .. "focusing new target")
-        local command = { name = "trainsaver", player_index = event.player_index }
-        start_trainsaver(command, current_target.train, true)
-    else
-        local chatty_name = get_chatty_name(player)
-        chatty_print(chatty_name .. "focusing new target")
-        local command = { name = "trainsaver", player_index = event.player_index }
-        start_trainsaver(command, nil, true)
-    end
+    chatty_print(get_chatty_name(player) .. "focusing new target")
+    local command = { name = "trainsaver", player_index = event.player_index }
+    start_trainsaver(command, target_util.target_train(current_target), true)
+end
+
+-- A missing train alone cannot distinguish detached rolling stock from a valid non-train target.
+local rolling_stock = { locomotive = true, ["cargo-wagon"] = true, ["fluid-wagon"] = true, ["artillery-wagon"] = true }
+-- Resolve a saved carriage to its train's current leading end without changing history.
+-- Other valid targets can be replayed directly.
+local function history_target(target)
+    if not (target and target.valid) then return end
+    if not (target_util.target_is_entity(target) and rolling_stock[target.type]) then return target end
+    return target_util.train_camera_target(target.train)
 end
 
 ---focus trainsaver on the next target from watch history
@@ -335,14 +364,10 @@ local function focus_next_target(event)
             focus_new_target(event)
         else
             for i = player_history_index + 1, #watch_history do
-                local target = watch_history[i]
-                if target and target.valid then
+                local target = history_target(watch_history[i])
+                if target then
                     local chatty_name = get_chatty_name(player)
                     chatty_print(chatty_name .. "focusing next target in watch history [" .. i .. " of " .. #watch_history .. "]")
-                    if target_is_locomotive(target) then
-                        local train = target.train
-                        target = train.speed < 0 and train.back_stock or train.front_stock
-                    end
                     local waypoints = create_waypoint(target, player.index)
                     play_cutscene(waypoints, player.index, false)
                     storage.player_history_index[player.index] = i
@@ -368,16 +393,13 @@ local function focus_previous_target(event)
     local watch_history = watch_histories and watch_histories[player.index]
     if not watch_history then return end
     storage.player_history_index = storage.player_history_index or {}
-    local player_history_index = storage.player_history_index[player.index] or 1
+    -- Older saves can have a cursor one past the end of the history.
+    local player_history_index = math.min(storage.player_history_index[player.index] or 1, #watch_history)
     for i = player_history_index - 1, 1, -1 do
-        local target = watch_history[i]
-        if target and target.valid then
+        local target = history_target(watch_history[i])
+        if target then
             local chatty_name = get_chatty_name(player)
             chatty_print(chatty_name .. "focusing previous target in watch history [" .. i .. " of " .. #watch_history .. "]")
-            if target_is_locomotive(target) then
-                local train = target.train
-                target = train.speed < 0 and train.back_stock or train.front_stock
-            end
             local waypoints = create_waypoint(target, player.index)
             play_cutscene(waypoints, player.index, false)
             storage.player_history_index[player.index] = i
@@ -387,7 +409,7 @@ local function focus_previous_target(event)
     end
 end
 
--- reset the watch history for a player
+-- Clear this player's history and cursor while preserving progress toward train milestones.
 ---@param event CustomCommandData
 local function reset_player_history(event)
     local player_index = event.player_index
@@ -512,6 +534,7 @@ local function list_ignored_stations(event)
 end
 
 return {
+    can_start_trainsaver = can_start_trainsaver,
     start_trainsaver = start_trainsaver,
     end_trainsaver = end_trainsaver,
     start_or_end_trainsaver = start_or_end_trainsaver,
