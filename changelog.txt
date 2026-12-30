@@ -2,40 +2,21 @@
 Version: 0.1.2
 Date: ????
   Features:
-    - Added achievements for using the start command, hotkey, and AFK auto-start
-    - Added achievements for viewing a spidertron and 25, 50, or 100 unique trains
-    - Added notable event messages when trainsaver achievements are unlocked
+    - added 7 achievements for starting trainsaver, watching a spidertron, and viewing 25, 50, or 100 different trains
+    - added custom achievement icons and optional chat announcements
   Changes:
-    - Signal, station, and driving minimum settings now accept fractional values
-    - Reorganized achievements and removed legacy Self Reflection achievementcode
-    - Added custom achievement graphics
+    - signal, station, and driving minimums now accept decimal values
   Bugfixes:
-    - Deferred player restoration until cutscenes finish or are cancelled, preventing premature restoration and cross-surface errors
-    - Fixed continuous and total viewing-time achievement counters
-    - Fixed exiting when the saved player character is damaged and guarded against missing followed-train data
-    - Removed a duplicate request to unlock Snap Back To Reality when the watched train damaged the player
-    - Cleared followed-train data when switching to a non-train target
-    - Made spidertron startup fallback respect the scope creep setting
-    - Fixed speed-based return timing for spidertrons and trains without a path endpoint
-    - Silenced notification sounds for the remaining verbose chat messages
-    - Fixed achievements unlocking without a successful trainsaver start
-    - Prevented remote calls to toggle_trainsaver from unlocking Old School
-    - Made /ts-end, the End hotkey, and remote calls to end_trainsaver cancel pending starts
-    - Fixed timed achievements unlocking one tick late
-    - Prevented repeated requests to unlock Keeping Track achievements when revisiting trains
-    - Preserved continuous viewing streaks when switching to a rocket launch
-    - Restored the player's original zoom on exit, blending back to it during smooth returns to the character
-    - Fixed Previous replaying the current target after watch history exceeded 999 entries
-    - Restored the driving minimum timer and lead locomotive tracking when the watched train departs for an ignored station
-    - Prevented another train from taking focus when it departs on the same tick as the watched train
-    - Prevented the Start hotkey from ending an active session or interrupting a return when pressed again
-    - Fixed train tracking and achievement credit while keeping the camera on the leading wagon
-    - Fixed character zoom resetting after returning from a screensaver started in Remote view
-    - Fixed the camera following the rear wagon when a watched train gets a schedule or regains a route
-    - Cancelled pending starts when the player enters a cargo pod or switches to an unsupported controller
+    - the camera now follows the leading wagon or locomotive, even after a delayed reversal
+    - fixed unwanted camera switches when two trains depart at once
+    - fixed errors when returning from another surface and restored the original zoom on exit
+    - trainsaver now exits reliably when your character takes damage
+    - fixed how achievements count viewing time, streaks, and unique trains
+    - pressing Start again no longer interrupts a session, and End cancels pending starts
+    - Previous now steps back correctly when watch history is full
+    - disabling scope creep now prevents trainsaver from starting on a spidertron
   Locale:
-    - Localized notable event and verbose-toggle messages, including damage cause names
-    - Clarified English achievement, setting, command, and message text
+    - localized chat messages and clarified English descriptions and command help
 ---------------------------------------------------------------------------------------------------
 Version: 0.1.1
 Date: 2026-02-02
