@@ -388,8 +388,7 @@ local function entity_destroyed(event)
     end
 end
 
--- Process queued train views. We don't know which locomotive is the lead until the train has a speed,
--- so we retry next tick as needed until it actually moves.
+-- Give a double-ended train up to 32 ticks to reveal its direction before showing the front.
 local function cutscene_next_tick_function()
     if not storage.create_cutscene_next_tick then return end
     for _, data in pairs(storage.create_cutscene_next_tick) do
@@ -490,13 +489,34 @@ local function cutscene_next_tick_function()
     end
 end
 
--- Count continuous and lifetime viewing ticks for connected viewers and award milestones.
-local function check_achievements()
+-- A route can be active long before the train moves. Correct the stationary
+-- fallback once, without starting another visit or extending the driving minimum.
+local function resolve_train_direction(player, followed)
+    local index = player.index
+    local train = get_target_train(current_trainsaver_target(player))
+    local active = train and train.id == followed.train_id and active_states[train.state]
+    if active and train.speed == 0 then return end
+    followed.awaiting_direction = nil
+    if not active or train.speed > 0 or not trainsaver_is_active(player) then return end
+    if storage.create_cutscene_next_tick and storage.create_cutscene_next_tick[index] then return end
+    if storage.cutscene_ending and storage.cutscene_ending[index] then return end
+
+    local stock = target_util.train_camera_target(train)
+    if not stock then return end
+    local waypoints = create_waypoint(stock, index)
+    waypoints[1].transition_time = table_size(train.carriages) * 15
+    cutscene_util.set_cutscene_controller(waypoints, player, storage.driving_until_tick[index])
+end
+
+-- Update the camera and count continuous and lifetime viewing ticks for connected viewers.
+local function update_active_viewers()
     if not storage.trainsaver_status then return end
     for player_index, status in pairs(storage.trainsaver_status) do
         if not (status == "active") then goto next_player end
         local player = game.get_player(player_index)
         if not (player and player.connected) then goto next_player end
+        local followed = storage.followed_loco and storage.followed_loco[player_index]
+        if followed and followed.awaiting_direction then resolve_train_direction(player, followed) end
         storage.current_continuous_duration = storage.current_continuous_duration or {}
         storage.current_continuous_duration[player_index] = (storage.current_continuous_duration[player_index] or 0) + 1
         local continuous_duration = storage.current_continuous_duration[player_index]
@@ -539,7 +559,7 @@ end)
 -- create any requested cutscenes and update achievement progress
 local function on_tick()
     cutscene_next_tick_function()
-    check_achievements()
+    update_active_viewers()
 end
 
 -- auto-start the screensaver if player AFK time is greater than what is specified in mod settings

@@ -43,7 +43,12 @@ end
 -- through any cleanup triggered by replacing a cutscene.
 ---@param waypoints CutsceneWaypoint[]
 ---@param player LuaPlayer
-local function set_cutscene_controller(waypoints, player)
+---@param driving_deadline number? Keep the existing deadline when correcting the camera.
+---@return boolean
+local function set_cutscene_controller(waypoints, player, driving_deadline)
+    if remote.interfaces["cc_check"] and remote.interfaces["cc_check"]["cc_status"]
+        and remote.call("cc_check", "cc_status", player.index) == "active" then return false end
+
     local transfer_alt_mode = player.game_view_settings.show_entity_info
     local player_index = player.index
     local player_data = update_player_data(player, waypoints)
@@ -72,6 +77,9 @@ local function set_cutscene_controller(waypoints, player)
         start_zoom = player_zoom,
     }
     player.game_view_settings.show_entity_info = transfer_alt_mode
+    toggle_gui(player, false)
+    update_globals_new_cutscene(player, waypoints, driving_deadline)
+    return true
 end
 
 -- play cutscene from given waypoints
@@ -83,17 +91,10 @@ local function play_cutscene(created_waypoints, player_index, register_history, 
     local player = game.get_player(player_index)
     if not player then return end
     local chatty_name = get_chatty_name(player)
-    if remote.interfaces["cc_check"] and remote.interfaces["cc_check"]["cc_status"] then
-        if remote.call("cc_check", "cc_status", player_index) == "active" then
-            return
-        end
-    end
 
     -- A queued start can become a target switch if a session begins before playback.
     local was_active = trainsaver_is_active(player)
-    set_cutscene_controller(created_waypoints, player)
-    toggle_gui(player, false)
-    update_globals_new_cutscene(player, created_waypoints)
+    if not set_cutscene_controller(created_waypoints, player) then return end
 
     if start_achievement and not was_active and trainsaver_is_active(player) then
         player.unlock_achievement(start_achievement)
@@ -153,5 +154,6 @@ end
 
 return {
     create_cutscene_next_tick = create_cutscene_next_tick,
+    set_cutscene_controller = set_cutscene_controller,
     play_cutscene = play_cutscene
 }

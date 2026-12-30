@@ -166,6 +166,7 @@ end
 ---@field unit_number uint
 ---@field train_id uint
 ---@field loco LuaEntity
+---@field awaiting_direction boolean?
 
 -- Record a locomotive on the watched train, or clear tracking if none is available.
 -- Changing the tracked locomotive leaves the camera target and viewing timers intact.
@@ -187,7 +188,8 @@ end
 -- Mark the session active and initialize tracking and viewing deadlines from the first waypoint.
 ---@param player LuaPlayer
 ---@param created_waypoints CutsceneWaypoint[]
-local function update_globals_new_cutscene(player, created_waypoints)
+---@param driving_deadline number?
+local function update_globals_new_cutscene(player, created_waypoints, driving_deadline)
     local player_index = player.index
     local waypoint_target = created_waypoints[1].target
     local waypoint_position = created_waypoints[1].position
@@ -212,8 +214,9 @@ local function update_globals_new_cutscene(player, created_waypoints)
     if update_followed_loco(player_index, waypoint_target, train) then
         local state = train.state
         if active_states[state] then
+            storage.followed_loco[player_index].awaiting_direction = train.speed == 0
             storage.driving_until_tick = storage.driving_until_tick or {} ---@type table<uint, uint|number>
-            storage.driving_until_tick[player_index] = current_tick + driving_minimum
+            storage.driving_until_tick[player_index] = driving_deadline or current_tick + driving_minimum
             chatty_print(chatty_name .. "acquired new target [" .. get_chatty_name(current_trainsaver_target(player)) .. "]. set driving_until_tick to [" .. storage.driving_until_tick[player.index] .. "]")
         end
         if wait_station_states[state] then

@@ -2545,8 +2545,9 @@ test("wagon-leading stopped fallback accepts eligible departures and rejects ign
 end)
 
 test("wagon-leading delayed same-train refresh keeps camera timing and history", function()
-    local train, front = camera_train(true)
+    local train, front, rear = camera_train(true)
     view(train.front_stock)
+    train.path = { total_distance = 11000, travelled_distance = 100 }
     depart(train, south)
     for _ = 1, 31 do tick() end
     assert(storage.create_cutscene_next_tick[1][4] == 30)
@@ -2554,6 +2555,27 @@ test("wagon-leading delayed same-train refresh keeps camera timing and history",
     expect_camera(player, train.front_stock, front)
     assert(player.waypoints[1].transition_time == 60 and #storage.watch_history[1] == 1)
     assert(storage.current_continuous_duration[1] == 32 and #player.starts == 0)
+
+    -- Motion can begin without another train state change.
+    local deadline = storage.driving_until_tick[1]
+    train.speed = -1
+    tick()
+    expect_camera(player, train.back_stock, rear)
+    assert(player.waypoints[1].transition_time == 60 and storage.driving_until_tick[1] == deadline)
+    assert(#storage.watch_history[1] == 1 and storage.watch_history[1][1] == train.front_stock)
+    assert(storage.player_history_index[1] == 1 and storage.current_continuous_duration[1] == 33)
+    expect_once(player, "trainsaver-long-haul", 32)
+end)
+
+test("wagon-leading delayed forward motion keeps the original waypoint", function()
+    local train = camera_train(true)
+    train.state = "on_the_path"
+    command()
+    for _ = 1, 32 do tick() end
+    local fallback = assert(player.waypoints)
+    train.speed = 1
+    tick()
+    assert(player.waypoints == fallback)
 end)
 
 test("wagon-leading direction resolved on tick 32 still beats the stopped fallback", function()
