@@ -32,6 +32,7 @@ Date: ????
     - Fixed train tracking and achievement credit while keeping the camera on the leading wagon
     - Fixed character zoom resetting after returning from a screensaver started in Remote view
     - Fixed the camera following the rear wagon when a watched train gets a schedule or regains a route
+    - Cancelled pending starts when the player enters a cargo pod or switches to an unsupported controller
   Locale:
     - Localized notable event and verbose-toggle messages, including damage cause names
     - Clarified English achievement, setting, command, and message text

@@ -48,6 +48,7 @@ local get_intended_cutscene_surface = waypoint_util.get_intended_cutscene_surfac
 
 local controls_util = require("util.controls")
 local end_trainsaver = controls_util.end_trainsaver
+local can_start_trainsaver = controls_util.can_start_trainsaver
 local start_trainsaver = controls_util.start_trainsaver
 local start_or_end_trainsaver = controls_util.start_or_end_trainsaver
 local end_trainsaver_on_command = controls_util.end_trainsaver_on_command
@@ -416,6 +417,12 @@ local function cutscene_next_tick_function()
             goto next_player
         end
 
+        -- Cancel before selecting a replacement, which can start a spider view immediately.
+        if not can_start_trainsaver(player, true) then
+            storage.create_cutscene_next_tick[player_index] = nil
+            goto next_player
+        end
+
         if not target_train.valid then
             storage.create_cutscene_next_tick[player_index] = nil
             local command = { name = "trainsaver", player_index = player_index, start_achievement = data.start_achievement }
@@ -538,8 +545,7 @@ end
 -- auto-start the screensaver if player AFK time is greater than what is specified in mod settings
 local function on_nth_tick()
     for _, player in pairs(game.connected_players) do
-        local controller_type = player.controller_type
-        if not ((controller_type == defines.controllers.character) or (controller_type == defines.controllers.god) or (controller_type == defines.controllers.remote)) then goto next_player end
+        if not can_start_trainsaver(player) then goto next_player end
         local mod_settings = player.mod_settings
         local auto_start = mod_settings["ts-afk-auto-start"].value
         local auto_start_while_viewing_map = mod_settings["ts-autostart-while-viewing-map"].value

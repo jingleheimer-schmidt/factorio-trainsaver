@@ -130,7 +130,20 @@ local function end_trainsaver(command, ending_transition)
     storage.wait_at_signal[player_index] = nil
 end
 
--- start the screensaver :D
+-- A start can spend several ticks waiting for a train to move. Recheck the
+-- player's controller on each attempt, allowing switches within our own session.
+---@param player LuaPlayer
+---@param allow_active boolean?
+---@return boolean
+local function can_start_trainsaver(player, allow_active)
+    if player.cargo_pod then return false end
+    local controller = player.controller_type
+    return controller == defines.controllers.character
+        or controller == defines.controllers.god
+        or controller == defines.controllers.remote
+        or (allow_active == true and trainsaver_is_active(player))
+end
+
 -- Search the player's force for a new target. Queue train views for the next tick
 -- or start an eligible spidertron view immediately.
 ---@param command { name: string, player_index: uint?, start_achievement?: TrainsaverStartAchievement }
@@ -146,17 +159,12 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
     local name = command.name
     local scope_creep_enabled = player.mod_settings["ts-secrets"].value
     chatty_print(chatty_name .. "starting trainsaver")
-    local controller_type = player.controller_type
-    local allowed_controller_types = {
-        [defines.controllers.character] = true,
-        [defines.controllers.god] = true,
-        [defines.controllers.remote] = true,
-    }
-    if not (((name == "trainsaver") or (name == "ts-start")) and (allowed_controller_types[controller_type] or entity_gone_restart)) then return end
-
-    if player.cargo_pod then
-        chatty_print(chatty_name .. "player is in cargo pod, cannot start trainsaver")
-        end_trainsaver(command)
+    if name ~= "trainsaver" and name ~= "ts-start" then return end
+    if not can_start_trainsaver(player, entity_gone_restart) then
+        if player.cargo_pod then
+            chatty_print(chatty_name .. "player is in cargo pod, cannot start trainsaver")
+            end_trainsaver(command)
+        end
         return
     end
 
@@ -285,16 +293,7 @@ end
 local function start_or_end_trainsaver(event)
     local player = game.get_player(event.player_index)
     if not player then return end
-    local start_trainsaver_controller_types = {
-        [defines.controllers.character] = true,
-        [defines.controllers.god] = true,
-        [defines.controllers.remote] = true,
-    }
-    local end_trainsaver_controller_types = {
-        [defines.controllers.cutscene] = true,
-    }
-    local controller_type = player.controller_type
-    if start_trainsaver_controller_types[controller_type] then
+    if can_start_trainsaver(player) then
         local command = { name = "trainsaver", player_index = event.player_index }
         if event.name == "trainsaver" then
             command.start_achievement = "trainsaver-toggled-command"
@@ -302,7 +301,7 @@ local function start_or_end_trainsaver(event)
             command.start_achievement = "trainsaver-toggled-hotkey"
         end
         start_trainsaver(command)
-    elseif end_trainsaver_controller_types[controller_type] and event.input_name ~= "start-trainsaver" then
+    elseif player.controller_type == defines.controllers.cutscene and event.input_name ~= "start-trainsaver" then
         local command = { player_index = event.player_index }
         end_trainsaver(command, true)
     end
@@ -535,6 +534,7 @@ local function list_ignored_stations(event)
 end
 
 return {
+    can_start_trainsaver = can_start_trainsaver,
     start_trainsaver = start_trainsaver,
     end_trainsaver = end_trainsaver,
     start_or_end_trainsaver = start_or_end_trainsaver,
