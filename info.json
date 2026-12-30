@@ -9,5 +9,5 @@
 		"base >= 2.0.0"
 	],
 	"factorio_version": "2.0",
-	"package": { "ignore": ["**/*.psd", "**/*.psb"] }
+	"package": { "ignore": ["**/*.psd", "**/*.psb", "tools/**"] }
 }
