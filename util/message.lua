@@ -1,4 +1,5 @@
 
+-- Toggle verbose messages for the whole game and announce the new setting.
 local function toggle_chatty()
     if not storage.chatty then
         storage.chatty = true

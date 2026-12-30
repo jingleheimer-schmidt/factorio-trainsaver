@@ -39,6 +39,8 @@ local function create_cutscene_next_tick(player_index, train, same_train, start_
     storage.create_cutscene_next_tick[player_index] = { train, player_index, same_train, start_achievement = start_achievement }
 end
 
+-- Start the waypoints on their intended surface, preserving the original view and viewing streak
+-- through any cleanup triggered by replacing a cutscene.
 ---@param waypoints CutsceneWaypoint[]
 ---@param player LuaPlayer
 local function set_cutscene_controller(waypoints, player)
@@ -47,8 +49,8 @@ local function set_cutscene_controller(waypoints, player)
     local player_data = update_player_data(player, waypoints)
     local player_position = player.position
     local player_zoom = player.zoom
-    -- Remote exposes only the chart zoom. Read the underlying camera before
-    -- spectator replaces it, keeping the chart as the cutscene's starting view.
+    -- Keep the chart zoom for the start of the cutscene. Leave Remote to read the
+    -- underlying character zoom before switching to spectator.
     if player.controller_type == defines.controllers.remote
         and player.physical_controller_type == defines.controllers.character
         and player_data.character and player_data.character.valid
@@ -59,7 +61,7 @@ local function set_cutscene_controller(waypoints, player)
         end
     end
     local current_continuous_duration = storage.current_continuous_duration and storage.current_continuous_duration[player_index] or 0
-    player.set_controller { type = defines.controllers.spectator } -- triggers cutscene_ended 
+    player.set_controller { type = defines.controllers.spectator } -- Replacing a cutscene triggers cleanup.
     player.teleport(player_position, get_intended_cutscene_surface(waypoints), true)
     storage.player_data[player_index] = player_data
     storage.current_continuous_duration = storage.current_continuous_duration or {}
@@ -67,8 +69,7 @@ local function set_cutscene_controller(waypoints, player)
     player.set_controller {
         type = defines.controllers.cutscene,
         waypoints = waypoints,
-        start_zoom = player_zoom, -- temporary until zoom issue is fixed
-        -- start_position = player.position,
+        start_zoom = player_zoom,
     }
     player.game_view_settings.show_entity_info = transfer_alt_mode
 end
@@ -82,14 +83,13 @@ local function play_cutscene(created_waypoints, player_index, register_history, 
     local player = game.get_player(player_index)
     if not player then return end
     local chatty_name = get_chatty_name(player)
-    -- chatty_print(chatty_name.."initiating cutscene")
     if remote.interfaces["cc_check"] and remote.interfaces["cc_check"]["cc_status"] then
         if remote.call("cc_check", "cc_status", player_index) == "active" then
             return
         end
     end
 
-    -- A queued train can become a target switch if another view started first.
+    -- A queued start can become a target switch if a session begins before playback.
     local was_active = trainsaver_is_active(player)
     set_cutscene_controller(created_waypoints, player)
     toggle_gui(player, false)
@@ -112,7 +112,6 @@ local function play_cutscene(created_waypoints, player_index, register_history, 
         chatty_print(chatty_name .. "added [ " .. get_chatty_name(created_waypoints[1].target) .. " ] to watch history [ " .. history_length .. " of " .. history_length .. " ]")
     end
 
-    -- unlock any achievements if possible
     local waypoint_target = created_waypoints[1].target
     local train = target_util.target_train(waypoint_target)
     if train then

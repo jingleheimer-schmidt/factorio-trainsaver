@@ -89,6 +89,7 @@ local function trainsaver_is_active(player)
     end
 end
 
+-- Decide whether Trainsaver may automatically switch away from the supplied or current target.
 ---@param player LuaPlayer
 ---@param waypoint_target LuaEntity|LuaCommandable?
 ---@return boolean
@@ -140,8 +141,9 @@ local function waypoint_target_passes_inactivity_checks(player, waypoint_target)
                 passes_inactivity_checks = false
             end
         else
+            -- A moving spidertron with no next destination qualifies for neither timer.
             chatty_print(chatty_name .. "denied. current target [" .. current_target_name .. "] is settling down")
-            passes_inactivity_checks = false -- when would this happen??
+            passes_inactivity_checks = false
         end
     elseif target_is_rocket_silo(waypoint_target) then
         chatty_print(chatty_name .. "denied. current target [" .. current_target_name .. "] is launching a rocket")

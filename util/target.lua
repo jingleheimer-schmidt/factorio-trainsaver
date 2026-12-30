@@ -2,7 +2,7 @@
 local constants = require("util.constants")
 local idle_states = constants.idle_states
 
--- returns the current trainsaver target for a given player, if any
+-- Return the player's camera target, or nil if it is missing or no longer valid.
 ---@param player LuaPlayer
 ---@return LuaEntity|LuaCommandable|nil
 local function current_trainsaver_target(player)
@@ -29,6 +29,7 @@ local function target_is_locomotive(target)
     return locomotive and true or false
 end
 
+-- Return the target's current train. When matching an event, require the same valid train ID.
 ---@param target LuaEntity|LuaCommandable|nil
 ---@param expected LuaTrain?
 ---@return LuaTrain?
@@ -38,7 +39,8 @@ local function target_train(target, expected)
     if train and train.valid and (not expected or (expected.valid and train.id == expected.id)) then return train end
 end
 
--- Prefer the locomotive in view even if a different locomotive is driving the train.
+-- Track a locomotive on the same train as the camera. Prefer the engine in view,
+-- then a mover facing the direction of travel, then one facing the other way.
 ---@param train LuaTrain
 ---@param stock LuaEntity?
 ---@return LuaEntity?

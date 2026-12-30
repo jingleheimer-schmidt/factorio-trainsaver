@@ -10,13 +10,14 @@ local zoom = {
     order = "ts-a-1"
 }
 
+-- A positive speed sets travel time by distance. Zero uses the fixed duration below.
 ---@type data.ModDoubleSettingPrototype
 local transition_speed = {
     type = "double-setting",
     name = "ts-transition-speed",
     setting_type = "runtime-per-user",
     minimum_value = 0,
-    default_value = 0, -- km/h, will be converted to time (ticks)
+    default_value = 0, -- km/h
     order = "ts-a-2"
 }
 
@@ -27,18 +28,18 @@ local transition_time = {
     setting_type = "runtime-per-user",
     minimum_value = 0,
     allowed_values = { 0 },
-    -- maximum_value = 1800,
-    default_value = 0, -- km/h, will be converted to time (ticks)
+    default_value = 0, -- seconds
     order = "ts-a-3",
     hidden = true,
 }
 
+-- The viewing minimums limit automatic target switches. Runtime timers convert these units to ticks.
 ---@type data.ModDoubleSettingPrototype
 local wait_at_signal = {
     type = "double-setting",
     name = "ts-wait-at-signal",
     setting_type = "runtime-per-user",
-    default_value = 30, -- seconds, will be converted to ticks
+    default_value = 30, -- seconds
     minimum_value = 0,
     order = "ts-b-1"
 }
@@ -48,7 +49,7 @@ local station_minimum = {
     type = "double-setting",
     name = "ts-station-minimum",
     setting_type = "runtime-per-user",
-    default_value = 5, -- seconds, will be converted to ticks
+    default_value = 5, -- seconds
     minimum_value = 0,
     order = "ts-b-2"
 }
@@ -58,22 +59,24 @@ local driving_minimum = {
     type = "double-setting",
     name = "ts-driving-minimum",
     setting_type = "runtime-per-user",
-    default_value = 10, -- minutes, will be converted to ticks
+    default_value = 10, -- minutes
     minimum_value = 0,
     order = "ts-b-3"
 }
 
+-- The inactivity timeout limits a single waypoint's wait if no other target takes over.
 ---@type data.ModDoubleSettingPrototype
 local time_wait = {
     type = "double-setting",
     name = "ts-time-wait",
     setting_type = "runtime-per-user",
-    minimum_value = 1, -- minimum cutscene duration
-    default_value = 60, -- minutes, will be converted to ticks
+    minimum_value = 1,
+    default_value = 60, -- minutes
     order = "ts-c",
     hidden = true,
 }
 
+-- Disable random zoom variation while retaining target-specific zoom adjustments.
 ---@type data.ModBoolSettingPrototype
 local variable_zoom = {
     type = "bool-setting",
@@ -91,7 +94,7 @@ local afk_auto_start = {
     name = "ts-afk-auto-start",
     setting_type = "runtime-per-user",
     minimum_value = 0,
-    default_value = 5, -- minutes, will be converted to ticks
+    default_value = 5, -- minutes
     order = "ts-f"
 }
 

@@ -26,7 +26,7 @@ local globals_util = require("util.globals")
 local update_globals_new_cutscene = globals_util.update_globals_new_cutscene
 local reset_player_data = globals_util.reset_player_data
 
--- end the screensaver
+-- End the active session immediately, or transition back to the character if requested and possible.
 ---@param command EventData.CustomInputEvent | EventData.on_console_command | CustomCommandData
 ---@param ending_transition boolean?
 local function end_trainsaver(command, ending_transition)
@@ -36,30 +36,27 @@ local function end_trainsaver(command, ending_transition)
     if not player then return end
     if not trainsaver_is_active(player) then return end
     local chatty_name = get_chatty_name(player)
-    -- if the cutscene creator mod created the cutscene, don't cancel it
+    -- Leave cutscenes owned by Cutscene Creator alone.
     if remote.interfaces["cc_check"] and remote.interfaces["cc_check"]["cc_status"] then
         if remote.call("cc_check", "cc_status", player_index) == "active" then return end
     end
-    -- if we're not doing a transition, then just exit the cutscene immediately
     if not ending_transition then
         chatty_print(chatty_name .. "exit trainsaver (instant) requested")
         player.exit_cutscene()
         return
     end
-    -- if we're already in the process of exiting, then just exit immediately
+    -- A second End request skips the return trip.
     if (storage.cutscene_ending and (storage.cutscene_ending[player_index] and (storage.cutscene_ending[player_index] == true))) then
         chatty_print(chatty_name .. "trainsaver is currently exiting. immediate exit requested")
         player.exit_cutscene()
         return
     end
     local character = player.cutscene_character or player.character or (storage.player_data[player_index] and storage.player_data[player_index].character)
-    -- if player doesn't have a character or cutscene_character to return to, then just exit immediately
     if not (character and character.valid) then
         chatty_print(chatty_name .. "has no character or cutscene_character. immediate exit requested")
         player.exit_cutscene()
         return
     end
-    -- create a new cutscene from current position back to cutscene character position so the exit is nice and smooth
     chatty_print(chatty_name .. "exit trainsaver (transition) requested")
     local mod_settings = player.mod_settings
     local waypoint_target = character
@@ -114,7 +111,6 @@ local function end_trainsaver(command, ending_transition)
     end
     toggle_gui(player, false)
     player.game_view_settings.show_entity_info = transfer_alt_mode
-    -- update globals for a cutscene ending
     ---@type table<uint, number|uint>
     storage.wait_signal_until_tick = storage.wait_signal_until_tick or {}
     storage.wait_signal_until_tick[player_index] = nil
@@ -125,7 +121,7 @@ local function end_trainsaver(command, ending_transition)
     storage.driving_until_tick = storage.driving_until_tick or {}
     storage.driving_until_tick[player_index] = nil
 
-    -- these ones aren't used any more, but we'll keep them around for a while just because
+    -- Legacy fields from older saves.
     storage.driving_since_tick = storage.driving_since_tick or {}
     storage.driving_since_tick[player_index] = nil
     storage.wait_station_since_tick = storage.wait_station_since_tick or {}
@@ -135,6 +131,8 @@ local function end_trainsaver(command, ending_transition)
 end
 
 -- start the screensaver :D
+-- Search the player's force for a new target. Queue train views for the next tick
+-- or start an eligible spidertron view immediately.
 ---@param command { name: string, player_index: uint?, start_achievement?: TrainsaverStartAchievement }
 ---@param train_to_ignore LuaTrain?
 ---@param entity_gone_restart boolean?
@@ -162,7 +160,6 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
         return
     end
 
-    -- create a table of all trains
     local train_filter = { force = player.force }
     local all_trains = game.train_manager.get_trains(train_filter)
 
@@ -213,7 +210,6 @@ local function start_trainsaver(command, train_to_ignore, entity_gone_restart)
         return
     end
 
-    -- if there are any trains, make a table of all the active (on_the_path) ones
     local active_trains = {} --[=[@type LuaTrain[]]=]
     for _, train in pairs(eligible_trains_with_movers) do
         if train.state == defines.train_state.on_the_path then
@@ -312,7 +308,8 @@ local function start_or_end_trainsaver(event)
     end
 end
 
--- Only explicit End requests should cancel a pending start. Failed starts also call end_trainsaver.
+-- Cancel a pending start or end the session. Only the End hotkey requests a return transition here.
+-- Failed starts also call end_trainsaver, so cancellation belongs in this explicit End handler.
 ---@param event EventData.CustomInputEvent | CustomCommandData
 local function end_trainsaver_on_command(event)
     local player_index = event.player_index
@@ -341,6 +338,8 @@ end
 
 -- A missing train alone cannot distinguish detached rolling stock from a valid non-train target.
 local rolling_stock = { locomotive = true, ["cargo-wagon"] = true, ["fluid-wagon"] = true, ["artillery-wagon"] = true }
+-- Resolve a saved carriage to its train's current leading end without changing history.
+-- Other valid targets can be replayed directly.
 local function history_target(target)
     if not (target and target.valid) then return end
     if not (target_util.target_is_entity(target) and rolling_stock[target.type]) then return target end
@@ -411,7 +410,7 @@ local function focus_previous_target(event)
     end
 end
 
--- reset the watch history for a player
+-- Clear this player's history and cursor while preserving progress toward train milestones.
 ---@param event CustomCommandData
 local function reset_player_history(event)
     local player_index = event.player_index

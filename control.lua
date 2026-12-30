@@ -78,7 +78,7 @@ local interface_util = require("util.interface")
 local interface_functions = interface_util.interface_functions
 remote.add_interface("trainsaver", interface_functions)
 
--- when a cutscene is cancelled with player.exit_cutscene(), nil out any globals we saved for them
+-- Restore the player and clear session state when a cutscene exits early or is replaced.
 ---@param event EventData.on_cutscene_cancelled
 local function cutscene_cancelled(event)
     cutscene_ended_nil_globals(event.player_index)
@@ -88,6 +88,7 @@ local function cutscene_cancelled(event)
     chatty_print(chatty_player_name(player) .. "cutscene cancelled")
 end
 
+-- Restore the player after the cutscene runs to completion.
 ---@param event EventData.on_cutscene_finished
 local function cutscene_finished(event)
     cutscene_ended_nil_globals(event.player_index)
@@ -97,7 +98,8 @@ local function cutscene_finished(event)
     chatty_print(chatty_player_name(player) .. "cutscene finished")
 end
 
--- waypoint events fire while the cutscene is still playing; terminal restoration is handled by the finished and cancelled events
+-- Log waypoint arrivals only. Even the last one precedes the end of the cutscene,
+-- so leave restoration to the finish and cancellation handlers.
 ---@param event EventData.on_cutscene_waypoint_reached
 local function cutscene_waypoint_reached(event)
     if storage.chatty then
@@ -113,7 +115,8 @@ local function sync_color(player_index)
     game.players[player_index].character.color = game.players[player_index].color
 end
 
--- update the trainsaver cutscene target to the train that just became active for any players that meet the inactivity requirements
+-- When a train resumes travel, refresh its leading carriage for existing viewers
+-- and offer it to other viewers whose current target allows a switch.
 ---@param event EventData.on_train_changed_state
 local function train_changed_state(event)
     local new_target = event.train
@@ -131,15 +134,12 @@ local function train_changed_state(event)
     end
     for _, player in pairs(game.connected_players) do
         if not trainsaver_is_active(player) then goto next_player end
-        -- if not (player.surface_index == new_target.carriages[1].surface_index) then
-        --     chatty_print(chatty_player_name(player) .. "denied. cannot change from current surface [" .. player.surface.name .. "] to target surface [" .. new_target.carriages[1].surface.name .. "]")
-        --     goto next_player
-        -- end
         local current_target = current_trainsaver_target(player)
         if not (current_target and target_is_entity(current_target)) then goto next_player end
         local player_index = player.index
         local current_target_train = get_target_train(current_target)
-        -- Ignored destinations only exclude new targets.
+        -- A departure refreshes the leading carriage and driving timer for existing viewers,
+        -- even if the destination is ignored or the previous minimum has yet to expire.
         if current_target_train and current_target_train.id == new_target.id then
             chatty_print(get_chatty_name(player) .. "accepted. current target [" .. get_chatty_name(current_target) .. "] is the train that changed state. targeting leading stock")
             create_cutscene_next_tick(player_index, new_target, "same train")
@@ -166,7 +166,6 @@ local function train_changed_state(event)
         end
         ::rocket_handling::
         if not target_is_rocket_silo(current_target) then goto next_player end
-        -- chatty_print(get_chatty_name(player) .. "denied. current target [" .. get_chatty_name(current_target) .. "] is launching a rocket")
         ::next_player::
     end
 end
@@ -210,7 +209,8 @@ local function spidertron_changed_state(event)
         if not destinations[1] then
             local current_target = current_trainsaver_target(player)
             if not current_target then goto next_player end
-            local current_target_id = script.register_on_object_destroyed(current_target --[[@as LuaEntity]]) -- carefull... might be a unitgroup
+            -- Compare registrations so arrival only resets the timer for viewers of this spidertron.
+            local current_target_id = script.register_on_object_destroyed(current_target --[[@as LuaEntity]])
             local spider_id = script.register_on_object_destroyed(spider --[[@as LuaEntity]])
             if current_target_id == spider_id then
                 storage.spider_idle_until_tick = storage.spider_idle_until_tick or {}
@@ -222,10 +222,6 @@ local function spidertron_changed_state(event)
         local current_target = current_trainsaver_target(player)
         if not current_target then goto next_player end
         local current_target_name = get_chatty_name(current_target)
-        -- if not (spider.surface_index == player.surface_index) then
-        --     chatty_print(chatty_name .. "denied. cannot change from [" .. spider.surface.name .. "] to [" .. player.surface.name .. "]")
-        --     goto next_player
-        -- end
         if get_target_train(current_target) then
             if waypoint_target_passes_inactivity_checks(player, current_target) then
                 local waypoints = create_waypoint(spider, player.index)
@@ -257,20 +253,11 @@ local function spidertron_changed_state(event)
     end
 end
 
---
 ---@param event EventData.on_spider_command_completed
 local function spider_command_completed(event)
     spidertron_changed_state(event)
 end
 
--- --
--- ---@param event EventData.on_player_used_spider_remote
--- local function player_used_spider_remote(event)
---     if not event.success then return end
---     spidertron_changed_state(event)
--- end
-
--- script.on_event(defines.events.on_player_used_spider_remote, player_used_spider_remote)
 script.on_event(defines.events.on_spider_command_completed, spider_command_completed)
 
 -- when a group of biters finishes gathering adn beins execuring their command
@@ -310,7 +297,8 @@ local function on_train_changed_state(event)
     update_wait_at_station(event)
 end
 
--- The camera target determines the watched train, even between departures.
+-- After a split or merge, the carriage in view determines which train to track.
+-- Update its locomotive and drop stale requests to refresh the old train.
 ---@param event EventData.on_train_created
 local function on_train_created(event)
     if not storage.current_target or not event.train.valid then return end
@@ -357,7 +345,8 @@ local function character_damaged(event)
     end
 end
 
--- restart trainsaver when the currently followed locomotive is destroyed
+-- Search for another target if a mined or destroyed locomotive was the tracked engine
+-- and still belongs to the train in view.
 ---@param event EventData.on_entity_died | EventData.on_robot_mined_entity | EventData.on_player_mined_entity
 local function locomotive_gone(event)
     local locomotive = event.entity
@@ -377,14 +366,14 @@ local function locomotive_gone(event)
     end
 end
 
--- restart trainsaver when the currently followed cutscene target is destroyed
+-- Find a new target when the watched entity or launch rocket disappears.
+-- Match the registration because the viewer may have switched targets since destruction.
 ---@param event EventData.on_object_destroyed
 local function entity_destroyed(event)
     local registration_number = event.registration_number
     if not storage.entity_destroyed_registration_numbers then return end
     for player_index, current_target_registration_number in pairs(storage.entity_destroyed_registration_numbers) do
         if not (current_target_registration_number == registration_number) then goto next_player end
-        -- if we just watched a rocket launch, restart trainsaver to find a new train to follow
         local player = game.get_player(player_index)
         if not player then goto next_player end
         if not trainsaver_is_active(player) then goto next_player end
@@ -397,9 +386,9 @@ local function entity_destroyed(event)
     end
 end
 
--- A departure event can fire before the train's speed reveals which end leads.
+-- Process queued train views. We don't know which locomotive is the lead until the train has a speed,
+-- so we retry next tick as needed until it actually moves.
 local function cutscene_next_tick_function()
-    -- check if any players need a new cutscene
     if not storage.create_cutscene_next_tick then return end
     for _, data in pairs(storage.create_cutscene_next_tick) do
         local target_train = data[1]
@@ -420,14 +409,12 @@ local function cutscene_next_tick_function()
             goto next_player
         end
 
-        -- make sure the player is still connected
         if not player.connected then
             chatty_print(chatty_name .. "new target request denied by disconnected player")
             storage.create_cutscene_next_tick[player_index] = nil
             goto next_player
         end
 
-        -- make sure things are still valid. restart trainsaver if target was invalid
         if not target_train.valid then
             storage.create_cutscene_next_tick[player_index] = nil
             local command = { name = "trainsaver", player_index = player_index, start_achievement = data.start_achievement }
@@ -445,8 +432,6 @@ local function cutscene_next_tick_function()
         local mover = nil
 
         if front_movers[1] and back_movers[1] then
-            -- chatty_print(chatty_name .. "speed: " .. speed)
-            -- chatty_print(chatty_name .. "state: " .. verbose_states[state])
             if active_states[state] and speed ~= 0 then
                 movers = speed > 0 and front_movers or back_movers
                 mover = movers[1]
@@ -457,18 +442,12 @@ local function cutscene_next_tick_function()
 
         local stock = mover and target_util.train_camera_target(target_train, mover)
         if stock then
-            -- -- Abort if the potential waypoint is on a different surface than the player
-            -- if player.surface_index ~= mover.surface_index then
-            --     chatty_print(chatty_name .. "new target request denied by surface mismatch, player is on " .. player.surface.name .. ", target is on " .. mover.surface.name)
-            --     storage.create_cutscene_next_tick[player_index] = nil
-            --     goto next_player
-            -- end
-
             local created_waypoints = create_waypoint(stock, player_index)
 
             local record_history = true
 
-            -- Changing ends continues the same visit. Keep the waypoint zoom explicit to avoid a sudden zoom-in.
+            -- Changing ends continues the same visit. Scale the transition by train length
+            -- and keep the waypoint zoom explicit to avoid a sudden zoom-in.
             if same_train then
                 created_waypoints[1].transition_time = table_size(target_train.carriages) * 15
                 record_history = false
@@ -479,6 +458,7 @@ local function cutscene_next_tick_function()
         else
             attempts = attempts and attempts + 1 or 0
             if attempts > 30 then
+                -- A stopped train may never reveal a direction. Use its front if it is still at rest.
                 local fallback = target_util.train_camera_target(target_train)
                 if not fallback then
                     storage.create_cutscene_next_tick[player_index] = nil
@@ -502,14 +482,13 @@ local function cutscene_next_tick_function()
     end
 end
 
--- while trainsaver is active, update current and total duration player has been viewing the screensaver, and unlock achievements as needed
+-- Count continuous and lifetime viewing ticks for connected viewers and award milestones.
 local function check_achievements()
     if not storage.trainsaver_status then return end
     for player_index, status in pairs(storage.trainsaver_status) do
         if not (status == "active") then goto next_player end
         local player = game.get_player(player_index)
         if not (player and player.connected) then goto next_player end
-        -- update continuous duration timer global data
         storage.current_continuous_duration = storage.current_continuous_duration or {}
         storage.current_continuous_duration[player_index] = (storage.current_continuous_duration[player_index] or 0) + 1
         local continuous_duration = storage.current_continuous_duration[player_index]
@@ -522,7 +501,6 @@ local function check_achievements()
         if continuous_duration == (60 * 60 * 60) then
             player.unlock_achievement("trainsaver-continuous-60-minutes")
         end
-        -- update total duration timer global data
         storage.total_duration = storage.total_duration or {}
         storage.total_duration[player_index] = (storage.total_duration[player_index] or 0) + 1
         local total_duration = storage.total_duration[player_index]
@@ -539,6 +517,7 @@ local function check_achievements()
     end
 end
 
+-- Only Trainsaver achievements qualify for notable event announcements.
 script.on_event(defines.events.on_achievement_gained, function(event)
     local achievement_name = event.achievement.name
     local player = game.get_player(event.player_index)
@@ -598,6 +577,7 @@ local function game_control_pressed(event)
 end
 
 --| event registration section |--
+-- Event handlers
 
 -- afk autostart
 script.on_nth_tick(600, on_nth_tick)
@@ -646,6 +626,7 @@ script.on_event("next-target-trainsaver", focus_next_target)
 script.on_event("previous-target-trainsaver", focus_previous_target)
 
 --[[ s e c r e t s --]]
+-- The camera follows the silo until the rocket's destruction triggers a new search.
 script.on_event(defines.events.on_rocket_launch_ordered, function(event)
     local rocket = event.rocket
     local silo = event.rocket_silo
@@ -656,31 +637,26 @@ script.on_event(defines.events.on_rocket_launch_ordered, function(event)
         local player_index = player.index
         local current_target = current_trainsaver_target(player)
         if not current_target then goto next_player end
-        -- if not waypoint_target_has_idle_state(player) then goto next_player end
         if not waypoint_target_passes_inactivity_checks(player, current_target) then goto next_player end
         if remote.interfaces["cc_check"] and remote.interfaces["cc_check"]["cc_status"] then
             if remote.call("cc_check", "cc_status", player_index) == "active" then
                 goto next_player
             end
         end
-        -- -- abort if the potential waypoint is on a different surface than the player
-        -- if player.surface_index ~= silo.surface_index then
-        --     goto next_player
-        -- end
-        -- create the waypoints
         local created_waypoints = create_waypoint(silo, player_index)
         local silo_rocket_waypoint_2 = util.table.deepcopy(created_waypoints[1])
         table.insert(created_waypoints, 2, silo_rocket_waypoint_2)
 
         -- set waypoint 1 to proper settings (goal: get to rocket silo before rocket starts leaving)--]]
+        -- Skip a long approach so the viewer sees liftoff.
         if created_waypoints[1].transition_time > 440 then
-            -- created_waypoints[1].transition_time = 440
             created_waypoints[1].transition_time = 0
         end
         created_waypoints[1].time_to_wait = 1
         created_waypoints[1].zoom = 0.6
 
         -- set waypoint 2 to proper settings (goal: zoom out from silo until rocket disappears from view and is destroyed.)
+        -- Subtract the approach time to keep the zoom synchronized with the rocket's ascent.
         created_waypoints[2].transition_time = 1161 - created_waypoints[1].transition_time + 10
         created_waypoints[2].zoom = 0.125
 

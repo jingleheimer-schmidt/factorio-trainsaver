@@ -19,6 +19,7 @@ local current_trainsaver_target = target_util.current_trainsaver_target
 local status_util = require("util.status")
 local trainsaver_is_active = status_util.trainsaver_is_active
 
+-- Save the player's original view and controller for the return trip. Keep them across target changes.
 ---@param player LuaPlayer
 ---@param waypoints CutsceneWaypoint[]
 ---@return player_data
@@ -61,6 +62,7 @@ end
 ---@field waypoint_count integer
 ---@field hub LuaEntity?
 
+-- Restore the player's character, controller and camera where possible, then discard the saved view.
 ---@param player LuaPlayer
 ---@param player_data player_data
 local function reset_player_data(player, player_data)
@@ -72,7 +74,7 @@ local function reset_player_data(player, player_data)
             type = defines.controllers.character,
             character = character,
         }
-        -- Restore the character camera before Remote hides it again.
+        -- Restore the character zoom before Remote makes player.zoom refer to the chart again.
         if player.controller_type == defines.controllers.character and (player_data.character_zoom or 0) > 0 then
             player.zoom = player_data.character_zoom
         end
@@ -101,7 +103,8 @@ local function reset_player_data(player, player_data)
     storage.player_data[player.index] = nil
 end
 
--- remove any globals we saved for the player when trainsaver ends
+-- Restore the player and clear pending requests, tracking and timers when the session ends.
+-- Watch history, lifetime viewing time and distinct train IDs carry over to the next session.
 ---@param player_index uint
 local function cutscene_ended_nil_globals(player_index)
 
@@ -164,6 +167,7 @@ end
 ---@field train_id uint
 ---@field loco LuaEntity
 
+-- Record a locomotive on the watched train, or clear tracking if none is available.
 -- Changing the tracked locomotive leaves the camera target and viewing timers intact.
 ---@param player_index uint
 ---@param stock LuaEntity|LuaCommandable
@@ -180,7 +184,7 @@ local function update_followed_loco(player_index, stock, train)
     return locomotive
 end
 
--- update all the globals for a newly created cutscene
+-- Mark the session active and initialize tracking and viewing deadlines from the first waypoint.
 ---@param player LuaPlayer
 ---@param created_waypoints CutsceneWaypoint[]
 local function update_globals_new_cutscene(player, created_waypoints)
@@ -193,23 +197,19 @@ local function update_globals_new_cutscene(player, created_waypoints)
     local station_minimum = mod_settings["ts-station-minimum"].value * 60
     local driving_minimum = mod_settings["ts-driving-minimum"].value * 60 * 60
     local current_tick = game.tick
-    -- update trainsaver status global
     storage.trainsaver_status = storage.trainsaver_status or {} ---@type table<uint, "active"|nil>
     storage.trainsaver_status[player_index] = "active"
-    -- register the followed target so we get an event if it's destroyed, then save the registration number in global so we can know if the destroyed event is for our target or not
+    -- The camera target and the tracked locomotive can be destroyed independently.
     if target_is_entity(waypoint_target) then
         storage.entity_destroyed_registration_numbers = storage.entity_destroyed_registration_numbers or {} ---@type table<uint, uint64>
         storage.entity_destroyed_registration_numbers[player_index] = script.register_on_object_destroyed(waypoint_target --[[@as LuaEntity]])
     end
-    -- update the current_target global
     storage.current_target = storage.current_target or {} ---@type table<uint, LuaEntity|LuaCommandable>
     storage.current_target[player_index] = waypoint_target
-    -- update number of waypoints global
     storage.number_of_waypoints = storage.number_of_waypoints or {} ---@type table<uint, integer>
     storage.number_of_waypoints[player_index] = #created_waypoints
     local train = target_train(waypoint_target)
     if update_followed_loco(player_index, waypoint_target, train) then
-        -- update driving minimum global
         local state = train.state
         if active_states[state] then
             storage.driving_until_tick = storage.driving_until_tick or {} ---@type table<uint, uint|number>
@@ -231,7 +231,6 @@ local function update_globals_new_cutscene(player, created_waypoints)
         storage.spider_idle_until_tick = storage.spider_idle_until_tick or {}
         storage.spider_idle_until_tick[player_index] = nil
     end
-    -- update the spider_walking_until_tick global
     if target_is_spider(waypoint_target) then
         storage.spider_walking_until_tick = storage.spider_walking_until_tick or {} ---@type table<uint, uint>
         storage.spider_walking_until_tick[player_index] = current_tick + driving_minimum
@@ -254,7 +253,6 @@ local function update_wait_at_station(event)
     local new_state = event.train.state
     local old_state = event.old_state
     if not wait_station_states[new_state] then return end
-    -- if not active_states[old_state] then return end
     for _, player in pairs(game.connected_players) do
         if not trainsaver_is_active(player) then goto next_player end
         local player_index = player.index
@@ -277,8 +275,7 @@ local function update_wait_at_signal(train_changed_state_event)
     local train = train_changed_state_event.train
     local old_state = train_changed_state_event.old_state
     local new_state = train_changed_state_event.train.state
-    -- if camera train is waiting at signal, update the storage.wait_at_signal global if necessary, then continue creating the cutscene (cutscene will not be constructed next tick if untill_tick is greater than current tick)
-    if --[[(old_state == defines.train_state.arrive_signal) and --]] (new_state == defines.train_state.wait_signal) then
+    if (new_state == defines.train_state.wait_signal) then
         for _, player in pairs(game.connected_players) do
             if not trainsaver_is_active(player) then goto next_player end
             local current_target = current_trainsaver_target(player)
@@ -293,8 +290,7 @@ local function update_wait_at_signal(train_changed_state_event)
             ::next_player::
         end
     end
-    -- if camera train has switched from waiting at a signal to moving on the path, nil out the waiting at signal global timer thing
-    if (old_state == defines.train_state.wait_signal) --[[and ((new_state == defines.train_state.on_the_path) or (new_state == defines.train_state.arrive_signal) or (new_state == defines.train_state.arrive_station))]] then
+    if (old_state == defines.train_state.wait_signal) then
         for _, player in pairs(game.connected_players) do
             if not trainsaver_is_active(player) then goto next_player end
             local current_target = current_trainsaver_target(player)
